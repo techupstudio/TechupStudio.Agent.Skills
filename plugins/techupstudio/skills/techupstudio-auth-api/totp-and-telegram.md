@@ -130,6 +130,9 @@ curl -X POST 'https://auth.techupstudio.com/api/Mfa/totp/users/USER_ID/reset' \
 ```
 
 - `apiKey` only, no user token. `404` if the user isn't in the project.
+- No code needed for support staff: project managers with admin or owner rights on users can reset anyone from the
+  dashboard (project → Users → edit the user → "Reset authenticator app"). The endpoints below are for doing it
+  from your own backend.
 - Both return `403` unless server MFA reset is on for the project. It's off by default; a project owner or admin
   turns it on in the dashboard (Authentication → "Server can reset authenticator apps"). Ask the user to do that;
   don't try to change it through an API.
