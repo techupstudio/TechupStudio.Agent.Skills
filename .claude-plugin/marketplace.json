@@ -1,0 +1,15 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "techupstudio",
+  "description": "Skills for integrating Techup Studio's Authentication, Payments and Push APIs.",
+  "owner": { "name": "Techup Studio" },
+  "plugins": [
+    {
+      "name": "techupstudio",
+      "description": "Integrate Techup Studio's Authentication (sign-in, OTP, OAuth, passkeys, TOTP), Payments (payments, mandates, subscriptions, settlements) and Push (SMS, email, push) APIs.",
+      "source": "./plugins/techupstudio",
+      "category": "development",
+      "homepage": "https://platform.techupstudio.com/docs"
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+# Techup Studio agent skills
+
+Skills that teach coding agents to integrate Techup Studio's hosted APIs into an app:
+
+| Skill | Covers |
+|---|---|
+| `techupstudio-auth-api` | Sign-up/sign-in, tokens, OTP and passwordless (account mode), OAuth, passkeys, authenticator app (TOTP), Telegram, verifying tokens |
+| `techupstudio-payments-api` | Receiving and paying out (mobile money, bank, card, cash), statuses and callbacks, settlement accounts and account-name lookup, mandates, subscriptions, ledger, fees |
+| `techupstudio-push-api` | Sending SMS, email and mobile push, delivery callbacks, the SMS log, limits, SMS credits and sender IDs |
+
+Each skill is a folder with a short `SKILL.md` (rules and "which endpoint do I need") and one reference file per
+topic. They point at the live docs and OpenAPI specs for exact fields, so they stay correct as the APIs change.
+
+## Claude Code
+
+```bash
+claude plugin marketplace add <this repo's git URL>
+claude plugin install techupstudio@techupstudio
+```
+
+Or from a local checkout: `claude plugin marketplace add ./TechupStudio.Agent.Skills`.
+
+## Other agents
+
+- Copy `plugins/techupstudio/skills/<skill>/` into the agent's skills or rules folder (the `SKILL.md` format with
+  YAML frontmatter is read by several agents), or paste `SKILL.md` into its instructions and keep the reference files
+  next to it.
+- Agents that browse can use the docs directly: `https://platform.techupstudio.com/llms.txt` lists every guide and
+  API reference as Markdown.
+
+## Rules for editing
+
+- Write for people integrating an app, not for people running the services: no server configuration, infrastructure,
+  database or provider internals, and no dashboard-only endpoints.
+- The live OpenAPI specs are the source of truth for paths and fields; the public guides at
+  `https://platform.techupstudio.com/docs` for behaviour.
+- Bump `version` in `plugins/techupstudio/.claude-plugin/plugin.json` when skills change.

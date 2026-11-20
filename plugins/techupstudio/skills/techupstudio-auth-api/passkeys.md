@@ -1,0 +1,165 @@
+# Passkeys (WebAuthn)
+
+Public guide: `https://platform.techupstudio.com/docs/guides/passkeys`.
+
+Users sign in with Face ID, Touch ID, Windows Hello, a phone or a security key, with no username or password. A
+passkey sign-in proves the device and the user, so it counts as multi-factor.
+
+## Before you start
+
+- **Users need a real account** to add a passkey: password sign-up, OAuth, or OTP sign-in in account mode
+  (`?account=true`, see [otp.md](otp.md)). Plain OTP tokens and guests get `404 User not found`. Signing in with a
+  passkey works for anyone who has one.
+- **Your site's origin is in the project's callback URLs** (dashboard, Authentication → Callback URLs), e.g.
+  `https://YOUR_DOMAIN/login`, plus `http://localhost:3000/login` for local work. That's the only setting passkeys
+  need. New URLs can take a minute or more to apply.
+- **Your backend sits between the browser and the API.** The browser calls only your site; your server adds the
+  `apiKey` and the user's token.
+
+## Which site a passkey belongs to
+
+- Every options call sends `origin`: the origin of the page running the ceremony (e.g. `https://shop.example.com`).
+- It must equal the scheme, host and port of one of the project's callback URLs, or the call returns `400`.
+- The passkey is tied to that origin's host (the relying-party id). Moving the site to another host leaves its
+  passkeys behind.
+- Only `https` origins work, except `http://localhost` for development. `localhost` and `127.0.0.1` are different
+  origins: always open the app on the same one.
+- A passkey registered in another project is refused, even if both projects share a site.
+
+## Endpoints
+
+All need `apiKey`. Registration and management also need the user's `Authorization: Bearer` token; sign-in doesn't.
+
+| Endpoint | Body | Returns (`data`) |
+|---|---|---|
+| `POST /api/Passkey/signin/options` | `{ origin }` | `{ ceremonyId, options }` |
+| `POST /api/Passkey/signin/verify` | `{ ceremonyId, credential }` | `AuthResponse` (tokens) |
+| `POST /api/Passkey/register/options` (user) | `{ origin }` | `{ ceremonyId, options }` |
+| `POST /api/Passkey/register/verify` (user) | `{ ceremonyId, credential, name? }` | the saved passkey |
+| `GET /api/Passkey` (user) | | `[{ id, name, createdAt, isBackedUp, transports }]` |
+| `PATCH /api/Passkey/{id}` (user) | `{ name }` (1 to 64 characters) | the renamed passkey |
+| `DELETE /api/Passkey/{id}` (user) | | the removed passkey |
+
+- `options` is standard WebAuthn JSON; pass it to the browser unchanged. `credential` is the browser's
+  `PublicKeyCredential.toJSON()`.
+- A `ceremonyId` works once and expires after 5 minutes. It's tied to the project (and for registration, the user).
+- Sign-in verify allows 20 attempts per client IP per project per 5 minutes; then `429`.
+- Delete is refused when it would leave the user no way in (no password, email or phone). It removes only the
+  server copy; the user deletes it from their device or password manager.
+- Passkey ids are base64url; URL-encode them in paths anyway.
+
+```bash
+curl -X POST 'https://auth.techupstudio.com/api/Passkey/signin/options' \
+  -H 'apiKey: YOUR_API_KEY' \
+  -H 'Content-Type: application/json' \
+  -d '{ "origin": "https://YOUR_DOMAIN" }'
+```
+
+## Your server routes
+
+| Your route (example) | Calls |
+|---|---|
+| `POST /api/auth/passkey/options` | `POST /api/Passkey/signin/options` with the request's origin |
+| `POST /api/auth/passkey/verify` | `POST /api/Passkey/signin/verify`, then set the session like any sign-in |
+| `GET /api/account/passkeys` | `GET /api/Passkey` (user token) |
+| `POST /api/account/passkeys/options` | `POST /api/Passkey/register/options` with the origin (user token) |
+| `POST /api/account/passkeys/verify` | `POST /api/Passkey/register/verify` (user token) |
+| `PATCH /api/account/passkeys/[id]` | `PATCH /api/Passkey/{id}` (user token) |
+| `DELETE /api/account/passkeys/[id]` | `DELETE /api/Passkey/{id}` (user token) |
+
+Take the origin from the request's `Origin` header **after** checking it's your own site; never from the body. The
+same check protects these routes against cross-site requests.
+
+```ts
+// app/api/auth/passkey/options/route.ts
+export async function POST(req: Request) {
+  const origin = req.headers.get('origin');
+  if (origin !== process.env.APP_ORIGIN) return new Response('Forbidden', { status: 403 });
+  return Response.json(await authCall('POST', '/api/Passkey/signin/options', { origin }));
+}
+
+// app/api/auth/passkey/verify/route.ts
+export async function POST(req: Request) {
+  if (req.headers.get('origin') !== process.env.APP_ORIGIN) return new Response('Forbidden', { status: 403 });
+  const { ceremonyId, credential } = await req.json();
+  const auth = await authCall<AuthResponse>('POST', '/api/Passkey/signin/verify', { ceremonyId, credential });
+  await setSession(auth); // see sign-in-and-tokens.md
+  return Response.json({ id: auth.id });
+}
+
+// app/api/account/passkeys/options/route.ts (signed in)
+export async function POST(req: Request) {
+  const origin = req.headers.get('origin');
+  if (origin !== process.env.APP_ORIGIN) return new Response('Forbidden', { status: 403 });
+  const accessToken = await currentAccessToken(); // from your HttpOnly cookie, refreshed if expired
+  return Response.json(await authCall('POST', '/api/Passkey/register/options', { origin }, accessToken));
+}
+```
+
+.NET: the same calls with `HttpClient`; pass `Request.Headers.Origin` after checking it, and return `options` to the
+browser unchanged.
+
+## Browser
+
+```ts
+type Pkc = typeof PublicKeyCredential & {
+  parseCreationOptionsFromJSON(o: unknown): PublicKeyCredentialCreationOptions;
+  parseRequestOptionsFromJSON(o: unknown): PublicKeyCredentialRequestOptions;
+};
+const pkc = () => (typeof window === 'undefined' ? undefined : (window.PublicKeyCredential as Pkc | undefined));
+export const passkeysSupported = () => typeof pkc()?.parseRequestOptionsFromJSON === 'function';
+
+const post = async (url: string, body?: unknown) => {
+  const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body ?? {}) });
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message || 'Request failed');
+  return res.json();
+};
+
+// Sign in (no username needed)
+export async function signInWithPasskey() {
+  const { ceremonyId, options } = await post('/api/auth/passkey/options');
+  const credential = await navigator.credentials.get({ publicKey: pkc()!.parseRequestOptionsFromJSON(options) });
+  return post('/api/auth/passkey/verify', { ceremonyId, credential: (credential as PublicKeyCredential).toJSON() });
+}
+
+// Add a passkey (signed in)
+export async function addPasskey(name: string) {
+  const { ceremonyId, options } = await post('/api/account/passkeys/options');
+  const credential = await navigator.credentials.create({ publicKey: pkc()!.parseCreationOptionsFromJSON(options) });
+  return post('/api/account/passkeys/verify', { ceremonyId, credential: (credential as PublicKeyCredential).toJSON(), name });
+}
+
+// The user closed the prompt or it timed out: not an error to show.
+export const isPasskeyCancel = (e: unknown) => e instanceof DOMException && e.name === 'NotAllowedError';
+```
+
+- `parse…FromJSON` and `toJSON()` exist in current Chrome, Edge, Safari and Firefox. Hide passkey buttons when
+  `passkeysSupported()` is false, or use the `@github/webauthn-json` helpers for older browsers.
+- In React, read support with `useSyncExternalStore(() => () => {}, passkeysSupported, () => false)` so server
+  rendering and hydration agree.
+- Autofill: call `navigator.credentials.get` with `mediation: 'conditional'` and add
+  `autocomplete="username webauthn"` to the username input.
+
+## UI
+
+- **Login page:** "Sign in with a passkey" next to the other methods; after verify, same handling as any sign-in.
+- **Account settings:** a "Sign-in & security" section listing passkeys (show `isBackedUp` as "synced") with add,
+  rename and remove.
+- A device-based default name ("Mac", "iPhone") is fine; let users rename it.
+- Confirm before removing, and remind users to delete it from their device too.
+
+## Troubleshooting
+
+| You see | Why |
+|---|---|
+| `400 This origin isn't one of the project's callback URLs.` | The origin (scheme, host, port) isn't in the callback URLs, or a new URL hasn't applied yet. `localhost` ≠ `127.0.0.1`. |
+| `400 The passkey couldn't be verified.` | The user picked a passkey this project doesn't know (made for another app on the same host, e.g. another `localhost` app, or removed here), or the browser signed for a different origin than the one sent. |
+| `400 This passkey request has expired.` | The `ceremonyId` was used, is older than 5 minutes, or belongs to another user. Start again. |
+| `404 User not found` when adding | Plain OTP or guest token. Use account mode or another sign-in method. |
+| No passkey prompt | Old browser without the JSON helpers, or the page isn't on `https` / `localhost`. |
+
+Passkeys made on `localhost` stay in the device's keychain under "localhost". Delete them after testing.
+
+## Mobile apps
+
+Native iOS and Android passkeys aren't supported yet. Web apps, including installed PWAs, work on phones.
