@@ -1,6 +1,6 @@
 ---
 name: techupstudio-auth-api
-description: Integrate an app (web, mobile backend, Node or .NET) with the hosted Techup Studio Authentication API at https://auth.techupstudio.com. Covers the apiKey and Bearer token model, the backend-for-frontend pattern, email/phone/username sign-up and sign-in, refresh and sign-out, one-time codes (OTP) and passwordless sign-in with account mode, social sign-in (OAuth with Google, Apple, Microsoft, Facebook, GitHub), passkeys (WebAuthn), authenticator-app TOTP with recovery codes, Telegram linking and codes sent to Telegram, account management, roles, verifying access tokens in your own backend, and error and rate-limit handling. Use when the user mentions Techup Studio auth, TechupStudio authentication, auth.techupstudio.com, sign-in, sign-up, login, OTP, one-time code, passwordless, magic code, passkeys, WebAuthn, TOTP, 2FA, MFA, authenticator app, recovery codes, Telegram codes, OAuth, social login, refresh token, or verifying Techup tokens.
+description: Integrate an app (web, mobile backend, Node or .NET) with the hosted Techup Studio Authentication API at https://auth.techupstudio.com. Covers the apiKey and Bearer token model, the backend-for-frontend pattern, email/phone/username sign-up and sign-in, refresh, one-time codes (OTP) and passwordless sign-in, social sign-in (Google, Apple, Microsoft, Facebook, GitHub), passkeys on the web and in iOS/Android apps, authenticator-app TOTP, step-up checks and server reset, Telegram codes, account management including setting a password, roles, verifying access tokens, and errors and rate limits. Use when the user mentions Techup Studio auth, auth.techupstudio.com, sign-in, sign-up, login, OTP, passwordless, passkeys, WebAuthn, mobile passkeys, assetlinks, TOTP, 2FA, MFA, step-up, authenticator app, recovery codes, set password, Telegram codes, OAuth, social login, refresh token, or verifying Techup tokens.
 ---
 
 # Techup Studio Authentication API
@@ -43,6 +43,8 @@ instead. That's the only other place the project ID appears.
    and profile endpoints.
 5. **Passkeys need the site's origin in the project's callback URLs** (dashboard, Authentication tab). Send the
    browser's `Origin` header (after checking it's your own site) as `origin`; never take it from the request body.
+   Native apps' servers send the site's origin; Android apps also need their `android:apk-key-hash:…` value in the
+   callback URLs ([passkeys.md](passkeys.md#mobile-apps)).
 6. **Verify access tokens yourself** in your backend: RS256 with your project's public key, issuer
    `techupstudio.authentication.api`, audience = your project domain. See [verify-tokens.md](verify-tokens.md).
 7. **Roles are set only from your backend**: in the sign-up body, in the OAuth code exchange, or with
@@ -52,6 +54,9 @@ instead. That's the only other place the project ID appears.
    access code works once. Don't retry a successful step; request a new code instead.
 9. **Rate limits return `429`** with the wait time in `message`. Show it; don't retry in a loop. See
    [errors-and-limits.md](errors-and-limits.md).
+10. **A server signing people in with passkeys forwards their IP** in `X-Techup-Client-Ip` on
+    `POST /api/Passkey/signin/options` and `signin/verify`. Otherwise every sign-in comes from your server's address
+    and all users share one limit (release after 2026-11-20).
 
 ## Which flow do I need?
 
@@ -63,10 +68,13 @@ instead. That's the only other place the project ID appears.
 | Sign in with only an email/SMS code | `get-otp` + `verify-otp` (reason `auth`) + `auth-token?account=true` | [otp.md](otp.md) |
 | Require a code before sign-up, sign-in, password reset, email change, delete | `get-otp` + `verify-otp`, then the action | [otp.md](otp.md) |
 | "Sign in with Google / Apple / Microsoft / Facebook / GitHub" | `GET /api/OAuth/signin` redirect + `POST /api/User/oauth-user` | [oauth.md](oauth.md) |
-| Passkeys (Face ID, Touch ID, Windows Hello) | `/api/Passkey/*` | [passkeys.md](passkeys.md) |
+| Passkeys (Face ID, Touch ID, Windows Hello) on the web | `/api/Passkey/*` | [passkeys.md](passkeys.md) |
+| Passkeys in a native iOS / Android app | `/api/Passkey/*` + `apple-app-site-association` / `assetlinks.json` | [passkeys.md](passkeys.md#mobile-apps) |
 | Authenticator app codes as a step-up check | `/api/Mfa/totp/*` | [totp-and-telegram.md](totp-and-telegram.md) |
+| Reset a user's lost authenticator from your server (admin/support) | `GET /api/Mfa/totp/users/{userId}`, `POST …/reset` | [totp-and-telegram.md](totp-and-telegram.md) |
 | Link Telegram and send codes there | `/api/Mfa/link`, `/api/Mfa/verify`, `get-otp?userIdRequester=true` | [totp-and-telegram.md](totp-and-telegram.md) |
 | Change email/phone/password, forgot password, delete account, username, claims, linked logins | `/api/User/*` | [account.md](account.md) |
+| Add a password to a Google/Apple account | `get-otp` (`set_password`) + `POST /api/User/set-password` | [account.md](account.md) |
 | Assign or change roles | sign-up `roles`, OAuth exchange `roles`, `PATCH /api/User/update-roles` | [sign-in-and-tokens.md](sign-in-and-tokens.md) |
 | Protect your own API with Techup tokens | verify JWTs locally, or `GET /api/User/authorize-user` | [verify-tokens.md](verify-tokens.md) |
 | Handle failures, 401/409/429, retries | | [errors-and-limits.md](errors-and-limits.md) |
@@ -91,7 +99,8 @@ Use one helper for every call. Full version with error class and cookie handling
 ```ts
 const AUTH_BASE_URL = 'https://auth.techupstudio.com';
 
-export async function authCall<T>(method: string, path: string, body?: unknown, accessToken?: string): Promise<T> {
+export async function authCall<T>(method: string, path: string, body?: unknown, accessToken?: string,
+                                  headers?: Record<string, string>): Promise<T> {
   const res = await fetch(new URL(path, AUTH_BASE_URL), {
     method,
     headers: {
@@ -99,6 +108,7 @@ export async function authCall<T>(method: string, path: string, body?: unknown, 
       'Content-Type': 'application/json',
       Accept: 'application/json',
       ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+      ...headers, // e.g. X-Techup-Client-Ip on passkey sign-in
     },
     body: body == null ? undefined : JSON.stringify(body),
     cache: 'no-store',
@@ -115,8 +125,8 @@ export async function authCall<T>(method: string, path: string, body?: unknown, 
 - [sign-in-and-tokens.md](sign-in-and-tokens.md): BFF setup, sign-up, sign-in, anonymous users, refresh, sign-out, roles.
 - [otp.md](otp.md): one-time codes, reasons, verification rules, passwordless sign-in and its two modes.
 - [oauth.md](oauth.md): social sign-in redirect, callback, code exchange, linked logins.
-- [passkeys.md](passkeys.md): WebAuthn registration and sign-in through your server, browser code, troubleshooting.
-- [totp-and-telegram.md](totp-and-telegram.md): authenticator app, recovery codes, Telegram linking, codes to Telegram.
-- [account.md](account.md): change email/phone/password, confirm, forgot password, delete account, username, claims.
+- [passkeys.md](passkeys.md): WebAuthn registration and sign-in through your server, rate limits and `X-Techup-Client-Ip`, browser code, native iOS/Android apps, troubleshooting.
+- [totp-and-telegram.md](totp-and-telegram.md): authenticator app, recovery codes, guarding actions with a code, server reset, Telegram linking, codes to Telegram.
+- [account.md](account.md): change email/phone/password, set a password, password strength, confirm, forgot password, delete account, username, claims.
 - [verify-tokens.md](verify-tokens.md): token claims, verifying in Node and ASP.NET Core, `authorize-user`.
 - [errors-and-limits.md](errors-and-limits.md): envelope, status codes, messages, rate limits, single-use rules.

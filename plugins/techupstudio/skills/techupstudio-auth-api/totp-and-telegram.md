@@ -88,6 +88,55 @@ await authCall('POST', '/api/Mfa/totp/verify', body, accessToken);
 - `disable` takes an app code or a recovery code (for users who lost the app) and deletes the key and recovery codes.
 - `recovery-codes` needs an **app code** (recovery codes aren't accepted) and replaces all 10.
 
+### Guarding an action with a code (step-up)
+
+Works with the current API; nothing here needs a new release.
+
+For actions that must be the account owner, not just whoever holds an unlocked phone (e.g. changing where money is
+paid out, exporting data, deleting the account):
+
+1. **Check everything else first.** Each code works once, so validate the request (formats, ownership, amounts,
+   lookups) before checking the code. Otherwise a typo elsewhere burns a code and the user waits for the next one.
+2. **Take the code with the request**: `totpCode` or `recoveryCode` next to the other fields of your own endpoint.
+   Your server calls `POST /api/Mfa/totp/verify` with the user's token, then does the action. Nothing to remember
+   between requests.
+3. **Tell the client what's missing in a form it can act on.** E.g. answer `403` with a machine-readable reason:
+   `authenticator_required` (no authenticator set up: start enrolment, `GET /api/Mfa/totp` says `enabled: false`) or
+   `authenticator_code_required` (ask for the code), plus a message older clients can show as is.
+4. **Pass the Auth API's refusals through**: "Invalid code.", "This code was already used. Wait for the next one."
+   and the `429` are already worded for users.
+5. **Right after enrolment, the next code is a new one.** The code that confirmed setup can't be used again, so a
+   client that enrols and immediately guards an action should expect "already used" if the user is quick.
+6. **Turning TOTP off is itself guarded**: `disable` checks the code, so don't call `verify` first (that would use
+   it up).
+7. **Tell the user** by email (not only push) when the guarded thing changes or TOTP is turned off: whoever has the
+   phone may be the one doing it.
+
+### Reset a user's authenticator from your server
+
+Available from the Authentication API release after 2026-11-20.
+
+For someone who lost the app and their recovery codes. Your server decides who may do it (e.g. an admin, after
+checking the person's ID) and tells the user it happened; the Auth API sends nothing.
+
+| Endpoint | Returns (`data`) |
+|---|---|
+| `GET /api/Mfa/totp/users/{userId}` | `{ enabled, recoveryCodesLeft }` for that user |
+| `POST /api/Mfa/totp/users/{userId}/reset` | `{ enabled: false, recoveryCodesLeft: 0 }`; the key and recovery codes are deleted |
+
+```bash
+curl -X POST 'https://auth.techupstudio.com/api/Mfa/totp/users/USER_ID/reset' \
+  -H 'apiKey: YOUR_API_KEY'
+```
+
+- `apiKey` only, no user token. `404` if the user isn't in the project.
+- Both return `403` unless server MFA reset is enabled for the project. It's off by default and there's no
+  dashboard switch yet: ask Techup Studio to enable server MFA reset for your project.
+- Only for projects whose `apiKey` never ships in an app: anyone holding the key can remove any user's
+  authenticator.
+- Resetting a user without TOTP succeeds and changes nothing. A setup that was started but never confirmed is
+  cleared too. The user can set up an authenticator again afterwards.
+
 ### Rules
 
 - **Each app code works once.** Reusing one returns `400` ("This code was already used…"): wait for the next code.
@@ -165,7 +214,7 @@ Your app names the user; the API finds their linked chat. Your app never sees th
 | Reason | Proves | Code sent to Telegram |
 |---|---|---|
 | `sign_in`, `auth`, `forgot_password`, `change_password`, `delete_account` | who the user is | **Accepted.** The action finds the verification by user: sign-in by email/phone/username, `auth-token?account=true`, forgot password by email, change password, delete account. |
-| `sign_up`, `confirm_email`, `confirm_number`, `update_email`, `update_number` | that a specific address is the user's | **Not accepted.** Send the code to that address. |
+| `sign_up`, `set_password`, `confirm_email`, `confirm_number`, `update_email`, `update_number` | that a specific address is the user's | **Not accepted.** Send the code to that address. |
 | `other` | nothing by itself | A `200` from `verify-otp` is the answer (your own step-up checks). Count it once in your app. |
 
 - Passwordless sign-in with a Telegram code needs account mode (`auth-token/{requester}?account=true`). The

@@ -30,6 +30,7 @@ export async function authCall<T>(
   path: string,
   body?: unknown,
   accessToken?: string,
+  headers?: Record<string, string>, // e.g. X-Techup-Client-Ip for passkey sign-in
 ): Promise<T> {
   const res = await fetch(new URL(path, AUTH_BASE_URL), {
     method,
@@ -38,6 +39,7 @@ export async function authCall<T>(
       'Content-Type': 'application/json',
       Accept: 'application/json',
       ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+      ...headers,
     },
     body: body == null ? undefined : JSON.stringify(body),
     cache: 'no-store',
