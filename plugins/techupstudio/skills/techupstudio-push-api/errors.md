@@ -23,6 +23,8 @@ Read `message` if present, else `title`.
 | `429` | Per-minute request limit reached (has `Retry-After`), or the daily recipient limit reached (no `Retry-After`; resets at 00:00 UTC). | Yes | Per-minute: wait `Retry-After` seconds, then retry. Daily: stop and retry after midnight UTC, or ask Techup Studio for a higher limit. |
 | `503` | The message couldn't be queued. | Yes, nothing charged | Retry with backoff (e.g. 2 s, 4 s, 8 s), reusing the same `pusherId`. |
 
+Topic subscription errors (`409` no Firebase service account, `502` Firebase refused): see [topics.md](topics.md#errors-that-fail-the-whole-request).
+
 ## Retry policy
 
 - Retry only `429` (per-minute) and `503`, and network errors/timeouts.

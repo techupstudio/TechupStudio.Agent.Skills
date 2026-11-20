@@ -12,7 +12,7 @@ Returns `202` once the message is queued. Delivery happens afterwards. See [erro
 
 | Field | Required | Notes |
 |---|---|---|
-| `recipients` | yes | 1 to 500 items: `{ "channel": "Email" \| "Sms" \| "Mobile", "to": "…" }`. `to` is 1-512 characters. |
+| `recipients` | yes | 1 to 500 items: `{ "channel": "Email" \| "Sms" \| "Mobile", "to": "…" }`. `to` is 1-1,024 characters. |
 | `message.titleTemplate` | yes | Email subject or push title. See [Templates](#templates). |
 | `message.bodyTemplate` | yes | Email body, SMS text or push body. |
 | `pusherId` | no | Your id for this send. Pattern `[A-Za-z0-9_.:-]{1,100}`. Generated if empty. Used to cancel and to find its SMS. |
@@ -31,7 +31,7 @@ or Techup Studio's default sender when the project hasn't set its own.
 |---|---|
 | `Email` | An email address. |
 | `Sms` | A phone number in international format, e.g. `+233550000001`. |
-| `Mobile` | An FCM device registration token, or `/topics/<name>` for an FCM topic. |
+| `Mobile` | An FCM device registration token, or `/topics/<name>` for a topic (see [topics.md](topics.md) for subscribing tokens and naming). |
 
 One request can mix channels. The same message is sent to each recipient using that channel's text.
 

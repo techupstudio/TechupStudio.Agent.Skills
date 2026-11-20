@@ -1,6 +1,6 @@
 ---
 name: techupstudio-push-api
-description: Integrate Techup Studio's Push API into an app's backend to send SMS, email and mobile push notifications (FCM device tokens or topics) with one HTTP call to https://cms.techupstudio.com/api/push. Covers auth headers, the send request, templates and placeholders, SMS credits and segments, approved SMS sender IDs, rate and daily limits, the SMS message log, cancelling a send, delivery callbacks and error handling (402 out of credits, 429 limits). Use when the user mentions Techup Studio push, Push API, sending SMS, email or notifications through Techup Studio, sender ID, SMS credits, pusherId, or callbackUrl delivery reports.
+description: Integrate Techup Studio's Push API into an app's backend to send SMS, email and mobile push notifications (FCM device tokens or topics) with one HTTP call to https://cms.techupstudio.com/api/push. Covers auth headers, the send request, templates and placeholders, SMS credits and segments, approved SMS sender IDs, rate and daily limits, the SMS message log, cancelling a send, delivery callbacks, subscribing device tokens to mobile topics, and error handling (402 out of credits, 429 limits). Use when the user mentions Techup Studio push, Push API, sending SMS, email or notifications through Techup Studio, sender ID, SMS credits, pusherId, or callbackUrl delivery reports, FCM topics or topic subscriptions.
 ---
 
 # Techup Studio Push API
@@ -46,12 +46,16 @@ curl 'https://cms.techupstudio.com/api/push/account?projectId=YOUR_PROJECT_ID' \
 9. **`callbackUrl` must be on the project's callback URLs** (same scheme, host and port), or the send returns `400`.
 10. **Handle `429`.** Honour `Retry-After` for the per-minute limit; the daily recipient limit resets at 00:00 UTC.
 11. **Use a unique `pusherId` per send.** It's how you cancel a send and find its SMS in the log.
+12. **Manage topic subscriptions through the API on Techup Studio's sender.** Topics there are per project
+    (`news` becomes `p<projectId>_news` in Firebase); on-device `subscribeToTopic` would use the plain name and never
+    get this project's sends. See [topics.md](topics.md).
 
 ## Which endpoint
 
 | You want to | Call | Reference |
 |---|---|---|
 | Send email, SMS or push | `POST /api/push/send` | [send.md](send.md) |
+| Put device tokens on a topic or take them off | `POST /api/push/mobile/topics/subscriptions` | [topics.md](topics.md) |
 | Stop a send still in progress | `POST /api/push/cancel/{pusherId}` | [status-and-log.md](status-and-log.md) |
 | Get delivery results as they happen | `callbackUrl` on the send | [status-and-log.md](status-and-log.md#delivery-callbacks) |
 | See SMS status (Queued, Sent, Failed, Cancelled) | `GET /api/push/messages` | [status-and-log.md](status-and-log.md#sms-message-log) |
