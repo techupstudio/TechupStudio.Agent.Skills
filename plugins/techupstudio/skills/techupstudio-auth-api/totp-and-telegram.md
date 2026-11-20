@@ -130,8 +130,9 @@ curl -X POST 'https://auth.techupstudio.com/api/Mfa/totp/users/USER_ID/reset' \
 ```
 
 - `apiKey` only, no user token. `404` if the user isn't in the project.
-- Both return `403` unless server MFA reset is enabled for the project. It's off by default and there's no
-  dashboard switch yet: ask Techup Studio to enable server MFA reset for your project.
+- Both return `403` unless server MFA reset is on for the project. It's off by default; a project owner or admin
+  turns it on in the dashboard (Authentication → "Server can reset authenticator apps"). Ask the user to do that;
+  don't try to change it through an API.
 - Only for projects whose `apiKey` never ships in an app: anyone holding the key can remove any user's
   authenticator.
 - Resetting a user without TOTP succeeds and changes nothing. A setup that was started but never confirmed is
