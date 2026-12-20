@@ -26,6 +26,7 @@ If anything here disagrees with the live swagger, the swagger wins.
 | `GET /api/MediaService/file/download` | nothing (public link) |
 
 - The access token is the user's token from Techup Studio Authentication sign-in, from the same project as the key.
+- Only tokens the Auth API issued work: they're checked against the project's Auth signing key, which projects never see. If the app signs users in some other way, uploads aren't possible (`401`). Tell the user rather than trying to mint a token; only download links and `server/file/remove` work without one.
   The project comes from the key: there is no `projectId` header or parameter.
 - The user's ID (token `sub`) becomes the prefix of the files they upload.
 - JSON is camelCase. Multipart field names are PascalCase (`FormFile`, `FolderName`, …).
