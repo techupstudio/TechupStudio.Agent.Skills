@@ -28,10 +28,14 @@ instead. That's the only other place the project ID appears.
 
 ## Non-negotiable rules
 
-1. **The API key stays on your server.** Anyone holding it can sign users up with any role and change any user's
-   roles. Never put it in browser JavaScript, a mobile bundle, a public env var (`NEXT_PUBLIC_*`, `VITE_*`,
-   `EXPO_PUBLIC_*`) or a git repo. Build a small auth API on your backend (BFF) that adds the key and forwards the
-   call. Browsers and mobile apps talk only to your backend.
+1. **The primary key and secret keys stay on your server.** They can sign users up with any role and change any
+   user's roles. Never put them in browser JavaScript, a mobile bundle, a public env var (`NEXT_PUBLIC_*`, `VITE_*`,
+   `EXPO_PUBLIC_*`) or a git repo. Prefer a small auth API on your backend (BFF) that adds the key and forwards the
+   call, so browsers and mobile apps talk only to your backend. If the app must call the Auth API itself, it gets its
+   own **publishable** key, made by the user on the dashboard's API keys page with the *Sign-in in apps* set: it can
+   sign up, sign in, send codes, use passkeys and manage the user's own account, but can't set roles or manage other
+   users. Only a publishable key may ship in an app. A `403` saying "This API key lacks the permission …" means the key is limited: ask the user to add that
+   permission to the key on the dashboard's API keys page; don't work around it.
 2. **Keep tokens out of browser JavaScript** where you can: set the access and refresh tokens as `HttpOnly`,
    `Secure`, `SameSite=Lax` cookies from your server. Mobile apps keep them in the Keychain / Keystore.
 3. **Every response is an envelope** `{ message, data, errors }` (errors also carry `status: false` and `code`).
@@ -83,7 +87,9 @@ instead. That's the only other place the project ID appears.
 
 Ask the user (or check their config) for:
 
-- The project's **API key** (dashboard, Overview tab) as a server-only secret, e.g. `TECHUP_API_KEY`.
+- The project's **API key** as a server-only secret, e.g. `TECHUP_API_KEY`: the primary key (dashboard, Overview
+  tab) or a secret key from the API keys page with the permissions the backend uses. If the app calls the Auth API
+  itself, also a separate **publishable** key for the app.
 - The **project ID**, only if they use OAuth or `update-roles`.
 - The **public key** and **audience/domain** (Authentication tab, *Token verification*) if a backend verifies tokens.
 - Which **sign-in methods** they want and, for OTP sign-in, whether the app is new (use `?account=true`) or already

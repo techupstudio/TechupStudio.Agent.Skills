@@ -33,9 +33,13 @@ If anything here disagrees with the live swagger, the swagger wins.
 
 ## Rules
 
-1. **The API key stays on the server.** Never in browser JavaScript, a mobile bundle, a public env var
-   (`NEXT_PUBLIC_*`, `VITE_*`, `EXPO_PUBLIC_*`) or git. Apps send files to your backend, which adds the key and passes
-   the user's token on; or your backend gets a pre-signed URL and the app uploads straight to storage.
+1. **The primary key and secret keys stay on the server.** Never in browser JavaScript, a mobile bundle, a public env
+   var (`NEXT_PUBLIC_*`, `VITE_*`, `EXPO_PUBLIC_*`) or git. Apps send files to your backend, which adds the key and
+   passes the user's token on; or your backend gets a pre-signed URL and the app uploads straight to storage; or the
+   app calls the Media API itself with its own **publishable** key (dashboard → API keys) holding only what it needs
+   (`media:upload`, `media:read`, `media:transform`, `media:delete`) plus the user's token. Deleting any file
+   (`server/file/remove`, `media:delete:any`) needs a secret key. A `403` saying "This API key lacks the permission …" means the key is limited: ask the user to add that
+   permission to the key on the dashboard's API keys page; don't work around it.
 2. **Links are public.** `file/download` needs no credentials. Generated names are random, but anyone with a link can
    open the file. Don't store files that must stay private to some users unless the user accepts that.
 3. **Save `folderName` and `fileName`** from every upload. They're needed to link to, resize and delete the file.
@@ -71,8 +75,8 @@ If anything here disagrees with the live swagger, the swagger wins.
 
 Ask the user (or check their config) for:
 
-- The **API key** (server-only secret, e.g. `TECHUP_API_KEY`) and how the backend gets the signed-in user's
-  **access token** (their Techup Studio Auth session).
+- The **API key** (server-only secret, e.g. `TECHUP_API_KEY`), or a publishable key if the app calls Media itself, and
+  how the backend gets the signed-in user's **access token** (their Techup Studio Auth session).
 - The **folders** they want (`avatars`, `posts/<id>`, …) and whether files replace each other (one per user) or pile up.
 - File **sizes and types**: over ~28 MB or uploads from mobile apps → pre-signed URLs.
 - Whether any file must stay **private** (rule 2).

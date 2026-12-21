@@ -136,8 +136,8 @@ curl -X POST 'https://auth.techupstudio.com/api/Mfa/totp/users/USER_ID/reset' \
 - Both return `403` unless server MFA reset is on for the project. It's off by default; a project owner or admin
   turns it on in the dashboard (Authentication → "Server can reset authenticator apps"). Ask the user to do that;
   don't try to change it through an API.
-- Only for projects whose `apiKey` never ships in an app: anyone holding the key can remove any user's
-  authenticator.
+- Only the primary key or a secret key with `auth:mfa:admin` can call them, and anyone holding such a key can
+  remove any user's authenticator: keep it on the server. Publishable keys in apps can't hold that permission.
 - Resetting a user without TOTP succeeds and changes nothing. A setup that was started but never confirmed is
   cleared too. The user can set up an authenticator again afterwards.
 

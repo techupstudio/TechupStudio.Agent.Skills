@@ -103,7 +103,8 @@ a third to the size, and it counts toward the 30,000,000-byte request limit.
 
 ## Pre-signed uploads
 
-For uploads straight from a browser or mobile app (the key never leaves your server) and for files over ~28 MB.
+For uploads straight from a browser or mobile app without any key in the app (the key never leaves your server), and
+for files over ~28 MB.
 
 1. Backend: `POST /api/MediaService/sign/url` with the user's token:
 

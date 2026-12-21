@@ -40,8 +40,13 @@ No `Authorization: Bearer` token is needed. Request and response JSON is camelCa
 
 ## Non-negotiable rules
 
-1. **The API key stays on your server.** Never put it in browser JavaScript, a mobile bundle, a public env var
-   (`NEXT_PUBLIC_*`, `VITE_*`, `EXPO_PUBLIC_*`) or git. Browsers and apps call your backend; your backend calls Payments.
+1. **The primary key and secret keys stay on your server.** Never put them in browser JavaScript, a mobile bundle, a
+   public env var (`NEXT_PUBLIC_*`, `VITE_*`, `EXPO_PUBLIC_*`) or git. Browsers and apps call your backend; your
+   backend calls Payments. An app that must start payments itself gets its own **publishable** key (dashboard → API
+   keys) with only `payments:collections:create` (plus e.g. `payments:fees:read`, `payments:banks:read`). It can't
+   send money, refund or read payments, so status checks, callbacks and payouts stay on your backend.
+   A `403` saying "This API key lacks the permission …" means the key is limited: ask the user to add that
+   permission to the key on the dashboard's API keys page; don't work around it.
 2. **There is no test mode.** The dashboard's Sandbox switch does nothing: every payment, prompt, mandate and payout
    is real money. Test with your own wallet or card and amounts like `1.00`, and cancel test mandates/subscriptions.
 3. **Every initiate sends a `callback`** with at least `url` and `method: "POST"`. Put a secret in
@@ -86,7 +91,8 @@ No `Authorization: Bearer` token is needed. Request and response JSON is camelCa
 
 Ask the user (or check their config) for:
 
-- The **API key** (server-only secret) and **project ID**.
+- The **API key** (server-only secret: the primary key, or a secret key with the Payments permissions the backend
+  uses) and **project ID**.
 - The **default Hubtel settlement ID** if they receive via Hubtel, and their own settlement IDs for Paystack or payouts.
 - Which **flows** they need (checkout, MoMo prompt, payouts, mandates, subscriptions) and the **public HTTPS URL**
   where callbacks will land. `localhost` can't receive callbacks; use a tunnel in development.

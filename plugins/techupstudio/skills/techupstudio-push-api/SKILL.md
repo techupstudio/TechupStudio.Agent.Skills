@@ -27,9 +27,13 @@ curl 'https://cms.techupstudio.com/api/push/account?projectId=YOUR_PROJECT_ID' \
 
 ## Rules
 
-1. **Call it from the backend only.** Anyone with the API key can send with the project's credits. Never put the
-   key in a web page, mobile app, or anything that ships to users. Read it from a server-side secret
-   (for example `TECHUP_PUSH_API_KEY`) and expose your own endpoint to your clients if they need to trigger sends.
+1. **Call it from the backend only.** Sending spends the project's credits, so it needs the primary key or a secret
+   key with `push:send` (and, if the key is limited, `push:send:sms` / `push:send:email` / `push:send:mobile` for the
+   channels used); publishable keys can't send. Never put that key in a web page, mobile app, or anything that ships
+   to users. Read it from a server-side secret (for example `TECHUP_PUSH_API_KEY`) and expose your own endpoint to
+   your clients if they need to trigger sends. Subscribing devices to topics (`push:topics`) may use a publishable
+   key in the app. A `403` saying "This API key lacks the permission …" means the key is limited: ask the user to add that
+   permission to the key on the dashboard's API keys page; don't work around it.
 2. **`202` means queued, not delivered.** Use `callbackUrl` for delivery results, and `GET /api/push/messages` for SMS.
 3. **At most 500 recipients per request.** Split bigger lists into batches, give each batch its own `pusherId`
    (e.g. `newsletter-2026-11-1`, `-2`, …) and respect the per-minute rate limit.
