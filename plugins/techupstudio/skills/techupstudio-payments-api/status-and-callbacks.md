@@ -6,22 +6,24 @@ Public guide: `https://platform.techupstudio.com/docs/guides/payments#callbacks-
 
 | # | Status | Meaning | Final? |
 |---|---|---|---|
-| 0 | `Pending` | Created; the customer hasn't started. | No |
+| 0 | `Pending` | Created; the customer hasn't started. A payout still being processed or approved ([details](receive-and-send.md#what-pending-means-for-a-payout)). | No |
 | 1 | `Processing` | Customer is at checkout, a MoMo prompt is waiting, or a direct debit / payout is with the provider. | No |
 | 2 | `Successful` | Money moved. Fulfil the order (after confirming, below). | Yes (can still be refunded) |
 | 3 | `Failed` | Declined, ignored or timed out. A Receive can be retried with the same reference. | Yes |
 | 4 | `Cancelled` | Cancelled before completion (or a cash payment voided). | Yes |
 | 5 | `Refunded` | Refund confirmed; the balance was debited. | Yes |
-| 6 | `Refunding` | Refund requested, waiting for the provider. | No |
+| 6 | `Refunding` | Refund requested, not finished yet. | No |
 | 7 | `Unknown` | The provider couldn't say. Keep checking; after 24 hours it becomes `Failed`. | No |
 
 The numbers are what callbacks send; API responses use the names. Note `Refunded` (5) comes before `Refunding` (6).
 
 ```
-Pending ─► Processing ─► Successful ─► Refunding ─► Refunded
-   │            ├──────► Failed
+Pending ─► Processing ─► Successful ◄─► Refunding ─► Refunded
+   │            ├──────► Failed        (back to Successful when a refund can't be completed)
    └► Cancelled └──────► Unknown ─(24 h)─► Failed
 ```
+
+A payout can also go from `Pending` straight to `Successful` or `Failed`.
 
 ## The callback object
 
@@ -80,6 +82,8 @@ PascalCase, enums as numbers. The payment is in `Data.Payload`:
 3. Call `GET /api/Payment/status/{reference}` and update your order from **that** response.
 4. Be idempotent: the same callback can arrive more than once and late. Key on `Reference` + `Attempt` + `Status`,
    and ignore a callback whose `Attempt` is lower than the latest you know.
+5. A callback that couldn't be sent on time is sent again later with the payment **as it is then**. So its `Status`
+   can be newer than the change that caused it. That's another reason to act on the status response, not the body.
 
 ```ts
 // app/api/payments/callback/[reference]/route.ts (Next.js, server only)
@@ -111,7 +115,8 @@ curl 'https://payments.techupstudio.com/api/Payment/status/order-1042' \
   -H "projectId: $TECHUP_PROJECT_ID"
 ```
 
-- Returns `{ actionUrl, payment }`. `404` if there's no such reference.
+- Returns `{ actionUrl, payment }`. `404` if there's no such reference. `503` "Status unavailable, try again
+  shortly." when the status can't be checked right now: nothing changed, ask again later.
 - For open payments it asks the provider for news and records the result (including the ledger), so it also
   recovers a missed callback. Finished payments return straight away.
 - Poll every 5–10 seconds at most, and stop at a final status. Prefer the callback.

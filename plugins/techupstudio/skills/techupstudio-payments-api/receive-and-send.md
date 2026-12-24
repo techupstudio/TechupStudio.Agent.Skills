@@ -201,6 +201,18 @@ curl -X POST 'https://payments.techupstudio.com/api/Payment/initiate?userId=usr_
 - Sends have no fees today. `400 Insufficient funds` means the available balance (minus sends in flight) is too low.
 - **Payouts never retry.** A repeated reference always returns `409`, whatever the status. A "failed" payout can
   still be in flight, so check status before sending again, and then use a **new** reference.
+- `400` "The settlement's Hubtel account is not set up for payouts. Update the settlement and try again." means
+  the settlement's Hubtel account is incomplete. Nothing was saved. Add the settlement again, or contact
+  support@techupstudio.com.
+
+### What `Pending` means for a payout
+
+A valid Send returns `200` with the payout `Pending`; the result comes on the callback. Some payouts need a manual
+approval first, and some take longer to complete, so a payout can stay `Pending` for a while, with its amount held
+from your balance. It ends `Successful`, or `Failed` (balance released); your callback is called either way.
+
+**Don't send a replacement while a payout is `Pending` or `Processing`**: both could be paid. Wait for `Failed`, then
+send a new one with a new reference.
 
 ### Split-funded sends
 
@@ -257,11 +269,13 @@ curl -X PATCH 'https://payments.techupstudio.com/api/Payment/cancel/order-1042' 
 The balance is only debited when the refund reaches `Refunded`. Refunds are for the full payment; there's no
 partial-refund field.
 
-From the next Payments release, Hubtel refunds go through Hubtel's official refund API; the request, `Refunding` →
-`Refunded` and the callback don't change. Hubtel refuses to refund a payment under GHS 1, or one it says isn't
-eligible: `cancel` then returns `500` with Hubtel's reason in `message`, and the payment stays `Successful`. Don't
-retry that refund; return the money with a Send if you must.
+Refused straight away (`400`, the payment stays `Successful`):
 
-Hubtel payments can only be refunded through the API **within 45 days** of the payment. After that `cancel` returns
-`500` (Hubtel no longer finds the order) and the payment stays `Successful`. For an older payment, email
-support@techupstudio.com with the payment reference: we arrange the refund with Hubtel. Don't contact Hubtel yourself.
+- a Hubtel payment more than **45 days** old: "This payment is too old to refund automatically. Contact
+  support@techupstudio.com." Email support with the payment reference and we arrange the refund with Hubtel. Don't
+  contact Hubtel yourself.
+- a payment under GHS 1.00: "Payments under GHS 1.00 can't be refunded."
+
+Anything else returns `Refunding`, which can last a while. It ends `Refunded`. If the refund can't be completed, the
+payment goes back to `Successful` and the callback is called with that; return the money with a Send if you must.
+Don't call `cancel` again while it's `Refunding` (`102`).

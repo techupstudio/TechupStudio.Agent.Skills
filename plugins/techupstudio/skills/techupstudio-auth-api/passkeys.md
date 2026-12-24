@@ -37,6 +37,8 @@ All need `apiKey`. Registration and management also need the user's `Authorizati
 | `POST /api/Passkey/signin/verify` | `{ ceremonyId, credential }` | `AuthResponse` (tokens) |
 | `POST /api/Passkey/register/options` (user) | `{ origin }` | `{ ceremonyId, options }` |
 | `POST /api/Passkey/register/verify` (user) | `{ ceremonyId, credential, name? }` | the saved passkey |
+| `POST /api/Passkey/verify/options` (user) | `{ origin }` | `{ ceremonyId, options }` listing only this user's passkeys |
+| `POST /api/Passkey/verify` (user) | `{ ceremonyId, credential }` | `{ verified, userId, passkeyId, verifiedAt }`; no tokens |
 | `GET /api/Passkey` (user) | | `[{ id, name, createdAt, isBackedUp, transports }]` |
 | `PATCH /api/Passkey/{id}` (user) | `{ name }` (1 to 64 characters) | the renamed passkey |
 | `DELETE /api/Passkey/{id}` (user) | | the removed passkey |
@@ -69,11 +71,29 @@ wait in `message`.
 |---|---|---|
 | `signin/verify` | failed answers only (people signing in never use it up) | 10 per passkey per 15 minutes (a successful sign-in with that passkey clears it); 20 per client per 5 minutes; 200 per calling IP per 5 minutes |
 | `signin/options` | every request | 30 per client and 3000 per calling IP per 5 minutes |
+| `verify` | failed answers only | 10 per user per 15 minutes (a successful check clears it) |
+| `verify/options` | every request | 30 per user per 5 minutes |
 
 **Signing in through your own server (BFF):** every request then comes from your server's one address, so without
 the header everyone shares one client limit. Send the person's IP address in `X-Techup-Client-Ip` on
 `signin/options` and `signin/verify`. It must be a plain IP address (anything else is ignored). The calling-IP
 limit still applies, so naming a new address on each try doesn't get round the per-client limit.
+
+## Confirm it's you (step-up)
+
+Before a sensitive action (a payout, changing sign-in methods), confirm the signed-in user with one of their own
+passkeys: `POST /api/Passkey/verify/options`, then `POST /api/Passkey/verify`, both with the user's token. Auth
+checks that the passkey belongs to the token's user and asks for their fingerprint, face or PIN. It doesn't sign them
+in again.
+
+- Call both from your server, and do the action in the same request as `verify` (or keep a short single-use grant).
+  A browser saying it passed proves nothing.
+- Bind each `ceremonyId` to the user and the action on your side (e.g. Redis, 5 minutes) and use it once, so a
+  check started for one action can't be spent on another.
+- Sign-in ceremonies are refused here, and these are refused by `signin/verify`.
+- `verify/options` returns `400` when the user has no passkeys. If they have one, don't offer a weaker way (an
+  email code) for the same action.
+- Start the browser prompt straight from the user's click; Safari won't show passkeys otherwise.
 
 ## Your server routes
 

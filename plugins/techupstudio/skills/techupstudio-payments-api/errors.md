@@ -28,8 +28,8 @@ Every JSON response is an envelope:
 | `404` | Not found: reference, settlement, mandate, subscription, bank code, account (verify) — or an unknown API key ("Api key is invalid"). | Check the ID and that it belongs to this project. |
 | `409` | Duplicate reference, duplicate live mandate, duplicate settlement, or a mandate a subscription uses. | Read `data`; usually reuse the existing object. |
 | `429` | New approval code asked for within 30 s of the last prompt. | Wait the seconds in `message`, then retry once. |
-| `500` / `502` | Provider or upstream failure. | Retry later with the **same reference** (Receive). For a Send, check status first. |
-| `503` | Account lookup or ID registry temporarily unavailable. | Retry later. |
+| `500` / `502` | Provider or upstream failure. | Retry later with the **same reference** (Receive). Sends and refunds aren't failed this way: they stay `Pending` / `Refunding` until they finish. |
+| `503` | Account lookup, ID check or status check temporarily unavailable. | Retry later. |
 
 ## Common messages by endpoint
 
@@ -43,6 +43,7 @@ Every JSON response is an envelope:
 | `400` | "Insufficient funds" (Send). | Check `GET /api/Ledger/Balance`; in-flight sends are reserved. |
 | `400` | "The total funding amount exceeds the maximum send money limit for this transaction." | Lower the amount or raise *Max single send*. |
 | `400` | Funding sources don't add up, or a source project isn't related. | Fix `fundingSources` / *Related projects*. |
+| `400` | "The settlement's Hubtel account is not set up for payouts…" (Hubtel Send). | Add the settlement again, or contact support. |
 | `400` | DirectDebit: no `mandateReference`, mandate not `Approved`, provider mismatch, or `type` isn't Receive. | See [mandates.md](mandates.md#3-charge-it). |
 | `400` | "Mandate X is Expired. Reactivate it before charging again." | `reactivate`, wait for approval, retry the same reference. |
 | `403` | Send blocked by *Allowed domains*. | See [config-limits-fees.md](config-limits-fees.md#allowed-domains). |
@@ -50,16 +51,17 @@ Every JSON response is an envelope:
 | `404` | "No account code found" for this provider on the settlement. | `PATCH /api/Settlement/complete/{settlementId}`, or another settlement. |
 | `404` | DirectDebit mandate not in this project. | Check `mandateReference`. |
 | `409` | Reference already used (existing payment in `data`). | Same payment, unless the message says amount/provider/channel differ. Sends: new reference. |
-| `500` / `502` | Provider rejected or unreachable. | Receive: the attempt is `Failed`; retry with the same reference later. |
+| `500` / `502` | Provider rejected or unreachable. | Receive: the attempt is `Failed`; retry with the same reference later. A Send isn't failed this way; it stays `Pending` until it finishes (see [receive-and-send.md](receive-and-send.md#what-pending-means-for-a-payout)). |
 
 ### Status, cancel, update
 
 | Endpoint | Code | Cause |
 |---|---|---|
 | `GET /api/Payment/status/{reference}` | `404` | No payment with that reference (in your project or related projects). |
+| | `503` | "Status unavailable, try again shortly.": the status can't be checked right now. Nothing changed; ask again later. |
 | `PATCH /api/Payment/cancel/{reference}` | `400` | Already final, or a Paystack DirectDebit charge (not refundable). |
 | | `102` | Refund in progress. |
-| | `500` | Hubtel refused the refund (under GHS 1, older than 45 days, or not eligible; reason in `message`). The payment stays `Successful`. For a payment older than 45 days, email support@techupstudio.com with the reference. |
+| | `400` | A Hubtel payment over 45 days old ("This payment is too old to refund automatically…": email support@techupstudio.com with the reference) or under GHS 1.00. The payment stays `Successful`. |
 | `PATCH /api/Payment/update/{reference}` | `400` | Not a cash payment, or an invalid transition (finished payments can't change). |
 
 ### Settlements
@@ -109,6 +111,8 @@ See [identity-verification.md](identity-verification.md).
 | Every Send returns `403` | *Allowed domains* empty or doesn't contain your server's **public** IP. |
 | Callback never arrives | URL not public (localhost), not HTTPS, your handler returned non-2xx, or a firewall blocks it. Poll status as a fallback. |
 | Payment stuck in `Processing` | MoMo prompt not answered (up to ~30 min before `Failed`). Don't create a second charge. |
+| Payout stays `Pending` | It needs a manual approval or is taking longer. Don't send a replacement; wait for the callback. |
+| Refund stays `Refunding` | Still in progress. It ends `Refunded`, or back at `Successful` if it can't be completed. Don't call `cancel` again. |
 | Customer says they paid, status is `Pending` | Call `GET /api/Payment/status/{reference}`; it asks the provider and records the result. |
 | Redirect said `Successful`, status says otherwise | The redirect isn't proof. Trust status. |
 | Balance didn't go up after a Paystack payment | Paystack receives are `DirectSettlement`: paid to your bank, not added to the balance. |

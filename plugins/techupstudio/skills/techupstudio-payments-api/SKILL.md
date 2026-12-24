@@ -61,7 +61,7 @@ No `Authorization: Bearer` token is needed. Request and response JSON is camelCa
 5. **`reference` is your idempotency key**, unique per project. A repeat returns `409` with the existing payment in
    `data`: treat it as the same payment unless the message says amount/provider/channel differ. A Receive whose
    attempts all `Failed`/`Cancelled` can be retried with the same reference (`attempt` + 1). **Sends never retry**:
-   new payout, new reference.
+   new payout, new reference, and only once the first is `Failed`. A `Pending` payout can still complete.
 6. **Send the browser to `actionUrl`**, never to `payment.checkout`. For mobile money prompts, direct debit and
    payouts `actionUrl` is the status URL: show "waiting" and wait for the callback.
 7. **Don't start a second charge while one is `Processing`.** A Hubtel MoMo prompt can stay `Processing` for about

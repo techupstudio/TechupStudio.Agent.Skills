@@ -74,6 +74,7 @@ instead. That's the only other place the project ID appears.
 | "Sign in with Google / Apple / Microsoft / Facebook / GitHub" | `GET /api/OAuth/signin` redirect + `POST /api/User/oauth-user` | [oauth.md](oauth.md) |
 | Passkeys (Face ID, Touch ID, Windows Hello) on the web | `/api/Passkey/*` | [passkeys.md](passkeys.md) |
 | Passkeys in a native iOS / Android app | `/api/Passkey/*` + `apple-app-site-association` / `assetlinks.json` | [passkeys.md](passkeys.md#mobile-apps) |
+| Confirm the signed-in user with a passkey before an action | `/api/Passkey/verify/*` | [passkeys.md](passkeys.md#confirm-its-you-step-up) |
 | Authenticator app codes as a step-up check | `/api/Mfa/totp/*` | [totp-and-telegram.md](totp-and-telegram.md) |
 | Reset a user's lost authenticator from your server (admin/support) | `GET /api/Mfa/totp/users/{userId}`, `POST …/reset` | [totp-and-telegram.md](totp-and-telegram.md) |
 | Link Telegram and send codes there | `/api/Mfa/link`, `/api/Mfa/verify`, `get-otp?userIdRequester=true` | [totp-and-telegram.md](totp-and-telegram.md) |
