@@ -60,9 +60,6 @@ curl -X POST 'https://auth.techupstudio.com/api/Passkey/signin/options' \
 
 ## Rate limits
 
-Available from the Authentication API release after 2026-11-20. Until then, sign-in verify allows 20 attempts per
-client IP per project per 5 minutes.
-
 The "client" is the calling IP address plus, if sent, the address in the `X-Techup-Client-Ip` header. The "calling
 IP" is the address the request actually comes from, whatever the header says. Over any limit you get `429` with the
 wait in `message`.
@@ -213,9 +210,6 @@ export const isPasskeyCancel = (e: unknown) => e instanceof DOMException && e.na
 Passkeys made on `localhost` stay in the device's keychain under "localhost". Delete them after testing.
 
 ## Mobile apps
-
-Available from the Authentication API release after 2026-11-20. Until then, only web apps (including installed
-PWAs) work on phones.
 
 Native iOS and Android apps use the same endpoints through the app's own server. The passkey belongs to your
 website's RP id, and the website proves the app may use it.

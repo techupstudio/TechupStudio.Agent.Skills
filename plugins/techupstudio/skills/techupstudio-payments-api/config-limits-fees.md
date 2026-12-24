@@ -8,9 +8,9 @@ the user to. Three of them only Techup Studio can change (the user asks support@
 
 | Set by Techup Studio | Default | Effect |
 |---|---|---|
-| Payments enabled | Off | While off, new payments, payouts, mandates and subscriptions return `403` "Payments are not enabled for this project yet…". From the next Payments release, account and ID checks too. |
-| Account verification | On | Off → `POST /api/Settlement/verify` returns `403` "Account verification is not enabled for this project…" (next Payments release). |
-| ID verification | Off | Off → `POST /api/Verification/id` returns `403` "ID verification is not enabled for this project…" (next Payments release). See [identity-verification.md](identity-verification.md). |
+| Payments enabled | Off | While off, new payments, payouts, mandates and subscriptions return `403` "Payments are not enabled for this project yet…". Account and ID checks too. Turned on by Techup Studio: the user emails support@techupstudio.com. |
+| Account verification | On | Off → `POST /api/Settlement/verify` returns `403` "Account verification is not enabled for this project…". |
+| ID verification | Off | Off → `POST /api/Verification/id` returns `403` "ID verification is not enabled for this project…". To turn it on, the user emails support@techupstudio.com. See [identity-verification.md](identity-verification.md). |
 
 The project's own settings:
 

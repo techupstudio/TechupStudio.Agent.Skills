@@ -60,7 +60,7 @@ instead. That's the only other place the project ID appears.
    [errors-and-limits.md](errors-and-limits.md).
 10. **A server signing people in with passkeys forwards their IP** in `X-Techup-Client-Ip` on
     `POST /api/Passkey/signin/options` and `signin/verify`. Otherwise every sign-in comes from your server's address
-    and all users share one limit (release after 2026-11-20).
+    and all users share one limit.
 
 ## Which flow do I need?
 

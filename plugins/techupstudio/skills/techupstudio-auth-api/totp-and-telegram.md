@@ -114,8 +114,6 @@ paid out, exporting data, deleting the account):
 
 ### Reset a user's authenticator from your server
 
-Available from the Authentication API release after 2026-11-20.
-
 For someone who lost the app and their recovery codes. Your server decides who may do it (e.g. an admin, after
 checking the person's ID) and tells the user it happened; the Auth API sends nothing.
 

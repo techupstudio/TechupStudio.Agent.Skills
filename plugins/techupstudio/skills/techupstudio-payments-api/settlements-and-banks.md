@@ -69,9 +69,7 @@ curl -X POST 'https://payments.techupstudio.com/api/Settlement/verify' \
 - `503`: the lookup is temporarily unavailable. Let the user retry later, or continue with a name they confirm.
   Other `5xx`: the same.
 
-From the next Payments release, lookups are answered by Hubtel's official verification service (banks and MTN,
-Telecel and AirtelTigo wallets), and the `403`s above apply. Account verification is on by default; Techup Studio
-can turn it off per project. The request and response don't change. In .NET,
+Account verification is on by default; Techup Studio can turn it off per project. In .NET,
 `ITechupVerificationService.VerifyAccountAsync(AccountVerificationRequest)` makes this call
 (`ITechupSettlementService.VerifyAccountAsync` still works); refusals come back as the `Result` code.
 

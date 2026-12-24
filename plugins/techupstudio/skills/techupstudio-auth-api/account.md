@@ -55,8 +55,6 @@ again.
 
 ## Password strength
 
-Available from the Authentication API release after 2026-11-20.
-
 `change-password`, `forgot-password` and `set-password` check the new password against the project's password rule,
 like sign-up, and return `400 Password is not strong enough.` **before** any verified code is used up. The user can
 pick a better password and try again without a new code. Check the rule in your UI too, so they rarely see it.
@@ -79,8 +77,6 @@ If the project's *Forgot password verification* is off, this endpoint instead ne
 token (an admin resetting someone else's password). Resetting signs out every session.
 
 ## Set a password (accounts without one)
-
-Available from the Authentication API release after 2026-11-20.
 
 For a signed-in user who has no password yet, e.g. one who signed up with Google or Apple, so they can also sign in
 with `POST /api/Auth/email-signin`. If they already have one, use change-password.

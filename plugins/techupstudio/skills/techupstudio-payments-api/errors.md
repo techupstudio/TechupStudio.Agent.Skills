@@ -70,7 +70,7 @@ Every JSON response is an envelope:
 |---|---|---|
 | `POST /api/Settlement/verify` | `404` | No such account at that bank/network. |
 | | `400` | Malformed number, code not from `GET /api/Bank`, or a bank/wallet that can't be checked (G-Money, Zeepay). |
-| | `403` | Account verification turned off, or payments not enabled yet (next Payments release). |
+| | `403` | Account verification turned off, or payments not enabled yet. Ask the user to contact support@techupstudio.com. |
 | | `503` | Lookup temporarily unavailable. |
 | `POST /api/Settlement` | `400` | No provider accepted the account; nothing saved. |
 | | `404` | Unknown `bankCode`. |
@@ -78,7 +78,7 @@ Every JSON response is an envelope:
 | `DELETE /api/Settlement/{id}` | `400` | A provider refused the removal; the settlement stays. Retry. |
 | `PATCH /api/Settlement/complete/{id}` | `400` | Every missing provider failed again. |
 
-### ID checks (`POST /api/Verification/id`, next Payments release)
+### ID checks (`POST /api/Verification/id`)
 
 | Code | Cause |
 |---|---|

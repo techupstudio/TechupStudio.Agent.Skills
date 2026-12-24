@@ -31,8 +31,7 @@ curl -X POST 'https://auth.techupstudio.com/api/Otp/get-otp' \
   work only if the project has those senders set up. Push notifications aren't allowed for codes. `Telegram` works
   only with `userIdRequester=true` (see [totp-and-telegram.md](totp-and-telegram.md)).
 - **Reasons:** `sign_up`, `sign_in`, `auth`, `confirm_email`, `confirm_number`, `update_email`, `update_number`,
-  `forgot_password`, `change_password`, `set_password`, `delete_account`, `other`. (`set_password` is available
-  from the Authentication API release after 2026-11-20.)
+  `forgot_password`, `change_password`, `set_password`, `delete_account`, `other`.
 - Emails may use plus-addressing (`name+tag@example.com`) and any top-level domain of 2+ letters.
 
 ### Resend

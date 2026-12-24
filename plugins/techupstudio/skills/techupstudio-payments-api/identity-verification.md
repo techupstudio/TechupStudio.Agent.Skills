@@ -2,8 +2,6 @@
 
 Public guide: `https://platform.techupstudio.com/docs/guides/settlements#id-checks`.
 
-> **Coming with the next Payments release.** Don't build on it until the user confirms it's live.
-
 `POST /api/Verification/id` checks a person's details against the national registry for their Ghana Card or Voter
 ID. Use it for know-your-customer checks before payouts, onboarding sellers, and similar.
 

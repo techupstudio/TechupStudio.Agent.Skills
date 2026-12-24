@@ -48,7 +48,7 @@ No `Authorization: Bearer` token is needed. Request and response JSON is camelCa
    A `403` saying "This API key lacks the permission …" means the key is limited: ask the user to add that
    permission to the key on the dashboard's API keys page; don't work around it.
 2. **There is no test mode.** New projects start with payments not enabled: until Techup Studio enables them, new
-   payments, payouts, mandates and subscriptions (and, from the next Payments release, account and ID checks) return
+   payments, payouts, mandates, subscriptions, account checks and ID checks return
    `403` "Payments are not enabled for this project yet. Contact support@techupstudio.com." Tell the user to contact
    support; don't retry or work around it. Status checks, callbacks and refunds of existing payments keep working.
    Once enabled, every payment, prompt, mandate and payout is real money: test with your own wallet or card and

@@ -57,8 +57,8 @@ How to handle it:
 | `get-otp` + `resend-otp` | 5 codes per requester per 15 minutes per project |
 | `verify-otp` | the project's *Max attempts* per code; then the code is deleted (`400 "Too many tries. Request a new otp."`) |
 | TOTP (`verify`, `confirm`, `disable`, `recovery-codes`) | 5 attempts per user per 5 minutes, app and recovery codes together |
-| Passkey sign-in verify | 20 attempts per client IP per project per 5 minutes. From the Authentication API release after 2026-11-20: failed answers only, 10 per passkey per 15 minutes, 20 per client and 200 per calling IP per 5 minutes ([passkeys.md](passkeys.md#rate-limits)) |
-| Passkey sign-in options | from the release after 2026-11-20: 30 per client and 3000 per calling IP per 5 minutes. A BFF sends the person's IP in `X-Techup-Client-Ip` |
+| Passkey sign-in verify | failed answers only: 10 per passkey per 15 minutes, 20 per client and 200 per calling IP per 5 minutes ([passkeys.md](passkeys.md#rate-limits)) |
+| Passkey sign-in options | 30 per client and 3000 per calling IP per 5 minutes. A BFF sends the person's IP in `X-Techup-Client-Ip` |
 | Telegram bot commands | 20 per chat per minute |
 
 Because limits are per requester or per user, an attacker can lock a user out for a few minutes by guessing.
