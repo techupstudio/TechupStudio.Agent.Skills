@@ -256,3 +256,8 @@ curl -X PATCH 'https://payments.techupstudio.com/api/Payment/cancel/order-1042' 
 
 The balance is only debited when the refund reaches `Refunded`. Refunds are for the full payment; there's no
 partial-refund field.
+
+From the next Payments release, Hubtel refunds go through Hubtel's official refund API; the request, `Refunding` →
+`Refunded` and the callback don't change. Hubtel refuses to refund a payment under GHS 1, or one it says isn't
+eligible: `cancel` then returns `500` with Hubtel's reason in `message`, and the payment stays `Successful`. Don't
+retry that refund; return the money with a Send if you must.

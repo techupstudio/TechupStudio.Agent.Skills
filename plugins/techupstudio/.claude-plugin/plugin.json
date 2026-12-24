@@ -1,7 +1,7 @@
 {
   "name": "techupstudio",
   "description": "Integrate Techup Studio's Authentication, Payments, Push and Media APIs.",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "author": {
     "name": "Techup Studio"
   },

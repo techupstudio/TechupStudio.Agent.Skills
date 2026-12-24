@@ -5,7 +5,7 @@ Skills that teach coding agents to integrate Techup Studio's hosted APIs into an
 | Skill | Covers |
 |---|---|
 | `techupstudio-auth-api` | Sign-up/sign-in, tokens, OTP and passwordless (account mode), OAuth, passkeys, authenticator app (TOTP), Telegram, verifying tokens |
-| `techupstudio-payments-api` | Receiving and paying out (mobile money, bank, card, cash), statuses and callbacks, settlement accounts and account-name lookup, mandates, subscriptions, ledger, fees |
+| `techupstudio-payments-api` | Receiving and paying out (mobile money, bank, card, cash), statuses and callbacks, settlement accounts, account-name lookup and Ghana Card / Voter ID checks, mandates, subscriptions, ledger, fees |
 | `techupstudio-push-api` | Sending SMS, email and mobile push, delivery callbacks, the SMS log, limits, SMS credits and sender IDs |
 | `techupstudio-media-api` | Storing user files: multipart, base64 and pre-signed uploads, public links, deletes, upload callbacks, image and video thumbnails |
 

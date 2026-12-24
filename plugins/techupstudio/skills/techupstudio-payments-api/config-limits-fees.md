@@ -4,11 +4,18 @@ Public guide: `https://platform.techupstudio.com/docs/guides/payment-config`.
 
 Each project has one set of payment settings, changed in the dashboard (project → *Payments* tab, needs write access
 to payments). The Payments API reads them but has **no endpoint to change them**, so your code can't set them: ask
-the user to.
+the user to. Three of them only Techup Studio can change (the user asks support@techupstudio.com):
+
+| Set by Techup Studio | Default | Effect |
+|---|---|---|
+| Payments enabled | Off | While off, new payments, payouts, mandates and subscriptions return `403` "Payments are not enabled for this project yet…". From the next Payments release, account and ID checks too. |
+| Account verification | On | Off → `POST /api/Settlement/verify` returns `403` "Account verification is not enabled for this project…" (next Payments release). |
+| ID verification | Off | Off → `POST /api/Verification/id` returns `403` "ID verification is not enabled for this project…" (next Payments release). See [identity-verification.md](identity-verification.md). |
+
+The project's own settings:
 
 | Setting | Default | Enforced by the API? |
 |---|---|---|
-| Sandbox mode | On | **No.** Every payment is real. |
 | Allowed domains | Empty | Yes, on Send payments |
 | Related projects | Empty | Yes, on split-funded Sends and status lookups |
 | Max single send | GHS 1,000 | Yes, on Send payments |
@@ -19,9 +26,10 @@ the user to.
 
 ## Test mode
 
-There isn't one. The Sandbox switch is stored but changes nothing: real prompts, real cards, real payouts. Test
-with your own wallet or card and small amounts (`1.00`), refund or cancel afterwards, and keep test references
-recognisable (`test-…`) so they're easy to find in the ledger.
+There isn't one. "Payments not enabled" isn't a test mode: it refuses new payments rather than faking them. Once a
+project is enabled, every prompt, card charge and payout is real. Test with your own wallet or card and small amounts
+(`1.00`; Hubtel won't refund less than GHS 1), refund or cancel afterwards, and keep test references recognisable
+(`test-…`) so they're easy to find in the ledger.
 
 ## Allowed domains
 

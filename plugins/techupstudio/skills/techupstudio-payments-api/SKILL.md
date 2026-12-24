@@ -1,6 +1,6 @@
 ---
 name: techupstudio-payments-api
-description: Integrate an app's backend with the hosted Techup Studio Payments API at https://payments.techupstudio.com. Covers the apiKey/projectId headers, the Bank → Settlement → Payment setup order, receiving money (Hubtel hosted checkout, direct mobile money prompts, Paystack card/bank, cash), payouts from the project balance, payment statuses, callbacks and status checks, refunds, account-name lookup, settlement accounts, direct debit mandates (OTP, USSD, Paystack card checkout), managed subscriptions (schedules, retries, pause/resume/reapprove, events), the ledger and balance, payment settings, limits and fees, and error handling. Use when the user mentions Techup Studio payments, TechupStudio Payments API, payments.techupstudio.com, mobile money, MoMo, MTN MoMo, Telecel Cash, AirtelTigo Money, Hubtel, Paystack, checkout, collect payment, payout, withdrawal, send money, settlement, settlement account, account verification, bank code, refund, payment callback or webhook, direct debit, mandate, recurring payment, subscription, ledger, balance or payment fees.
+description: Integrate an app's backend with the hosted Techup Studio Payments API at https://payments.techupstudio.com. Covers the apiKey/projectId headers, the Bank → Settlement → Payment setup order, receiving money (Hubtel hosted checkout, direct mobile money prompts, Paystack card/bank, cash), payouts from the project balance, payment statuses, callbacks and status checks, refunds, account-name lookup, Ghana Card and Voter ID checks, settlement accounts, direct debit mandates (OTP, USSD, Paystack card checkout), managed subscriptions (schedules, retries, pause/resume/reapprove, events), the ledger and balance, payment settings, limits and fees, and error handling. Use when the user mentions Techup Studio payments, TechupStudio Payments API, payments.techupstudio.com, mobile money, MoMo, MTN MoMo, Telecel Cash, AirtelTigo Money, Hubtel, Paystack, checkout, collect payment, payout, withdrawal, send money, settlement, settlement account, account verification, ID verification, Ghana Card, Voter ID, KYC, bank code, refund, payment callback or webhook, direct debit, mandate, recurring payment, subscription, ledger, balance or payment fees.
 ---
 
 # Techup Studio Payments API
@@ -47,8 +47,12 @@ No `Authorization: Bearer` token is needed. Request and response JSON is camelCa
    send money, refund or read payments, so status checks, callbacks and payouts stay on your backend.
    A `403` saying "This API key lacks the permission …" means the key is limited: ask the user to add that
    permission to the key on the dashboard's API keys page; don't work around it.
-2. **There is no test mode.** The dashboard's Sandbox switch does nothing: every payment, prompt, mandate and payout
-   is real money. Test with your own wallet or card and amounts like `1.00`, and cancel test mandates/subscriptions.
+2. **There is no test mode.** New projects start with payments not enabled: until Techup Studio enables them, new
+   payments, payouts, mandates and subscriptions (and, from the next Payments release, account and ID checks) return
+   `403` "Payments are not enabled for this project yet. Contact support@techupstudio.com." Tell the user to contact
+   support; don't retry or work around it. Status checks, callbacks and refunds of existing payments keep working.
+   Once enabled, every payment, prompt, mandate and payout is real money: test with your own wallet or card and
+   amounts like `1.00`, and cancel test mandates/subscriptions.
 3. **Every initiate sends a `callback`** with at least `url` and `method: "POST"`. Put a secret in
    `callback.headers` and the reference in the URL path. Callbacks aren't signed.
 4. **A callback or redirect is a signal, not proof.** Check your header, then `GET /api/Payment/status/{reference}`
@@ -80,6 +84,7 @@ No `Authorization: Bearer` token is needed. Request and response JSON is camelCa
 | List or read payments | `GET /api/Payment`, `GET /api/Payment/{reference}` | [status-and-callbacks.md](status-and-callbacks.md) |
 | Find a bank or MoMo network code | `GET /api/Bank` | [settlements-and-banks.md](settlements-and-banks.md) |
 | Show the name on an account or wallet | `POST /api/Settlement/verify` | [settlements-and-banks.md](settlements-and-banks.md) |
+| Check a person's Ghana Card or Voter ID | `POST /api/Verification/id` (off until Techup Studio turns it on) | [identity-verification.md](identity-verification.md) |
 | Add, list, fix or delete settlement accounts | `/api/Settlement` | [settlements-and-banks.md](settlements-and-banks.md) |
 | Charge a customer again without a prompt, any amount | mandate + `initiate` with `DirectDebit` | [mandates.md](mandates.md) |
 | Fixed amount on a schedule | `POST /api/Payment/subscription/initiate` | [subscriptions.md](subscriptions.md) |
@@ -133,6 +138,7 @@ export async function paymentsCall<T>(method: 'GET' | 'POST' | 'PATCH' | 'DELETE
 - [receive-and-send.md](receive-and-send.md): initiate for every provider/channel, payee details, payouts, split funding, duplicates, attempts, cancel and refund, cash.
 - [status-and-callbacks.md](status-and-callbacks.md): statuses and their numbers, callback object and body, handler pattern, status checks, redirectUrl, listing payments.
 - [settlements-and-banks.md](settlements-and-banks.md): which settlement ID to use, bank codes, account-name lookup, create/list/delete, partial provider failures.
+- [identity-verification.md](identity-verification.md): Ghana Card and Voter ID checks, `isValid` and `score`, errors, who may call it.
 - [mandates.md](mandates.md): direct debit mandates, approval (OTP/USSD/card checkout), charging, ended mandates, cancel/reactivate, mandate callbacks.
 - [subscriptions.md](subscriptions.md): subscription request, schedule, statuses, retries, pause/resume/reapprove/cancel, events, Paystack card subscriptions.
 - [ledger-and-balance.md](ledger-and-balance.md): balance, ledger entries, signed amounts, transaction types, analytics.

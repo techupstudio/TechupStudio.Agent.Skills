@@ -24,11 +24,12 @@ Every JSON response is an envelope:
 | `102` | Refund already in progress (`cancel` on a `Refunding` payment). | Don't resubmit; wait for the callback. |
 | `400` | Validation or business rule. | Read `message`; fix the request. Don't retry unchanged. |
 | `401` | `apiKey` header missing ("Missing or invalid ApiKey header."). | Send the header from your backend. |
-| `403` | Send from a caller not in *Allowed domains*. | Add your server's public IP / origin host in the dashboard. |
+| `403` | Send from a caller not in *Allowed domains*; payments not enabled for the project yet; account or ID verification turned off; or the key lacks a permission. | Read `message`. *Allowed domains*: add your server's public IP / origin host. Not enabled / turned off: the user contacts support@techupstudio.com. Missing permission: add it to the key. Don't retry unchanged. |
 | `404` | Not found: reference, settlement, mandate, subscription, bank code, account (verify) — or an unknown API key ("Api key is invalid"). | Check the ID and that it belongs to this project. |
 | `409` | Duplicate reference, duplicate live mandate, duplicate settlement, or a mandate a subscription uses. | Read `data`; usually reuse the existing object. |
 | `429` | New approval code asked for within 30 s of the last prompt. | Wait the seconds in `message`, then retry once. |
 | `500` / `502` | Provider or upstream failure. | Retry later with the **same reference** (Receive). For a Send, check status first. |
+| `503` | Account lookup or ID registry temporarily unavailable. | Retry later. |
 
 ## Common messages by endpoint
 
@@ -58,6 +59,7 @@ Every JSON response is an envelope:
 | `GET /api/Payment/status/{reference}` | `404` | No payment with that reference (in your project or related projects). |
 | `PATCH /api/Payment/cancel/{reference}` | `400` | Already final, or a Paystack DirectDebit charge (not refundable). |
 | | `102` | Refund in progress. |
+| | `500` | Hubtel refused the refund (under GHS 1, or not eligible; reason in `message`). The payment stays `Successful`. |
 | `PATCH /api/Payment/update/{reference}` | `400` | Not a cash payment, or an invalid transition (finished payments can't change). |
 
 ### Settlements
@@ -65,12 +67,26 @@ Every JSON response is an envelope:
 | Endpoint | Code | Cause |
 |---|---|---|
 | `POST /api/Settlement/verify` | `404` | No such account at that bank/network. |
-| | `400` | Code not from `GET /api/Bank`, or that bank can't be checked yet. |
+| | `400` | Malformed number, code not from `GET /api/Bank`, or a bank/wallet that can't be checked (G-Money, Zeepay). |
+| | `403` | Account verification turned off, or payments not enabled yet (next Payments release). |
+| | `503` | Lookup temporarily unavailable. |
 | `POST /api/Settlement` | `400` | No provider accepted the account; nothing saved. |
 | | `404` | Unknown `bankCode`. |
 | | `409` | Same `bankCode` + `accountNumber` already in this project. |
 | `DELETE /api/Settlement/{id}` | `400` | A provider refused the removal; the settlement stays. Retry. |
 | `PATCH /api/Settlement/complete/{id}` | `400` | Every missing provider failed again. |
+
+### ID checks (`POST /api/Verification/id`, next Payments release)
+
+| Code | Cause |
+|---|---|
+| `200` + `isValid: false` | A detail doesn't match. Not an error: read `isValid`. |
+| `400` | A field is missing or badly formatted. |
+| `403` | ID verification not turned on for the project, payments not enabled yet, or the key lacks `payments:identity:verify`. |
+| `404` | "No ID record with that number" (also old pre-2020 Voter ID cards). |
+| `503` | Registry unavailable; retry later. |
+
+See [identity-verification.md](identity-verification.md).
 
 ### Mandates and subscriptions
 

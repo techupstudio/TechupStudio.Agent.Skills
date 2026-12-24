@@ -58,15 +58,27 @@ curl -X POST 'https://payments.techupstudio.com/api/Settlement/verify' \
 
 - `bankCode` is a code from `GET /api/Bank`: a bank (`GCB`) or a network (`MTN`, `ATL`, `VOD`). For mobile money,
   `accountNumber` is the phone number.
+- Needs the `payments:accounts:verify` permission ("Verify accounts") on a server-side key.
 - Ask the user to confirm `accountName`, then use it as the settlement's `accountName`. A wrong number or bank makes payouts fail later.
-- `404`: no account with that number at that bank or network. Ask the user to check both.
-- `400`: the code isn't from the bank list, or that bank can't be checked yet. Confirm the name with the account holder instead.
-- `5xx`: the lookup is temporarily unavailable. Let the user retry, or continue with a name they confirm.
+- `404` "Account not found": no account with that number at that bank or network. Ask the user to check both.
+- `400`: a malformed number, a code that isn't from the bank list, or a bank or wallet that can't be checked
+  (G-Money and Zeepay wallets can't). Confirm the name with the account holder instead.
+- `403` "Account verification is not enabled for this project…" or "Payments are not enabled for this project yet…":
+  lookups are off for this project. Let the user type the name and confirm it with the account holder; ask them to
+  contact support@techupstudio.com if they need lookups. Don't retry.
+- `503`: the lookup is temporarily unavailable. Let the user retry later, or continue with a name they confirm.
+  Other `5xx`: the same.
+
+From the next Payments release, lookups are answered by Hubtel's official verification service (banks and MTN,
+Telecel and AirtelTigo wallets), and the `403`s above apply. Account verification is on by default; Techup Studio
+can turn it off per project. The request and response don't change. In .NET,
+`ITechupVerificationService.VerifyAccountAsync(AccountVerificationRequest)` makes this call
+(`ITechupSettlementService.VerifyAccountAsync` still works); refusals come back as the `Result` code.
 
 ### Migrating from `verify/momo`
 
-`POST /api/Settlement/verify/momo` (`{ accountNumber, mobileNetwork }`) is **deprecated**. It still works, but don't
-use it in new code. To move to `/api/Settlement/verify`:
+`POST /api/Settlement/verify/momo` (`{ accountNumber, mobileNetwork }`) is **deprecated**. It still works, with the
+same rules as `/verify`, but don't use it in new code. To move to `/api/Settlement/verify`:
 
 | Old | New |
 |---|---|
