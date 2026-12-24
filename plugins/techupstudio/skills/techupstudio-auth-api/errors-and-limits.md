@@ -44,6 +44,7 @@ How to handle it:
 |---|---|---|
 | `400` | Bad input, wrong code, weak password, expired passkey ceremony, origin not in callback URLs, missing verification for a rule | Show `message`; let the user fix it. |
 | `401` | Missing/invalid `apiKey`, expired or invalid access token, revoked refresh token | Key: fix config (server bug). Access token: refresh once, then retry. Refresh token: sign the user in again. |
+| `403` | The API key lacks a permission ("This API key lacks the permission …"); `update-roles` / `update-claims` without a project administrator's token, or on the caller's own account | Key: add the permission on the dashboard's API keys page. Roles/claims: call with an admin's token. |
 | `404` | Invalid API key; user not found (e.g. plain OTP or guest token on account-only endpoints); user from another project | Check the key and the sign-in mode. |
 | `409` | Duplicate in-flight request: a second `get-otp` for the same requester and reason, a second TOTP `setup`, `setup` while TOTP is on | Disable buttons while a request runs; don't auto-retry. |
 | `429` | Rate limit hit | Show `message` (it includes the wait). Don't retry in a loop. |
@@ -74,7 +75,7 @@ Show the wait clearly and offer another method (passkey, OAuth, a code on anothe
 | Passkey `ceremonyId` | once, 5 minutes |
 | TOTP app code | once (wait for the next 30-second code) |
 | Recovery code | once |
-| Refresh token | revoked by sign-out, password change/reset, account deletion |
+| Refresh token | once: each refresh replaces it (a retry within 30 s gets the same pair). Also ended by sign-out, password change/reset, account deletion |
 
 ## Settings that change behaviour
 

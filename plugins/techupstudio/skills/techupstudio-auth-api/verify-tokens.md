@@ -112,9 +112,11 @@ builder.Services.AddAuthorization(o => o.AddPolicy("Admin", p => p.RequireAssert
 
 - Always check signature, issuer, audience and expiry. Accept only `RS256`.
 - Never accept the refresh token as a Bearer token.
-- Tokens keep the roles they were issued with. After `update-roles`, older tokens show the old roles until they
-  expire.
-- Sign-out revokes refresh tokens only. An access token stays valid until `exp`; keep the expiry short.
+- Tokens keep the roles they were issued with. After `update-roles`, the user's current tokens show the old roles
+  until the next refresh.
+- Sign-out ends the session, and Techup Studio APIs stop accepting its access tokens, but a token you verify offline
+  still passes until `exp`. Keep the expiry short, and use [back-channel logout](backchannel-logout.md) if you need
+  sign-outs to take effect at once.
 - **Changing the project domain** changes the audience: older tokens are rejected, users sign in again once their
   refresh fails, and every backend that verifies tokens needs the new audience.
 

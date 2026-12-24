@@ -17,7 +17,7 @@ Most of these return a fresh `AuthResponse` (new tokens with the updated claims)
 | `POST /api/User/set-password` | user | `{ "email", "newPassword" }` | `set_password`, sent by email to that address (always) |
 | `DELETE /api/User/delete-user` | user (or admin) | `?propertyName=&propertyValue=` (see below) | `delete_account` |
 | `PATCH /api/User/update-username` | user | `{ "userName" }` | none |
-| `PATCH /api/User/update-claims` | user | `{ "claimsToAdd": {…}, "claimsToRemove": {…} }` | none |
+| `PATCH /api/User/update-claims` | project admin | `{ "userId", "claimsToAdd": {…}, "claimsToRemove": {…} }` | none |
 | `GET /api/User/logins` / `DELETE /api/User/logins/{provider}/{providerKey}` | user | | none ([oauth.md](oauth.md)) |
 
 ## Change email or phone
@@ -130,6 +130,7 @@ Deleting signs out every session. Delete your app's own data for that user too.
 ## Username and custom claims
 
 - `update-username`: the username must be unique within the project.
-- `update-claims`: add or remove custom claims on the user's tokens. Reserved claims (user id, project, email, role)
-  can't be overwritten. Call it from your backend with the user's token, and don't let clients choose arbitrary
-  claims.
+- `update-claims`: add or remove custom claims on another user's tokens. Like `update-roles`, it needs a project
+  administrator's token, names the user in `userId`, refuses changes to the caller's own account (`403`) and returns
+  the user without tokens; the claims appear at the user's next refresh. Reserved claims (user id, project, email,
+  role) can't be overwritten.

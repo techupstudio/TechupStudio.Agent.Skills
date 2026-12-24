@@ -180,10 +180,29 @@ curl -X POST 'https://auth.techupstudio.com/api/Auth/refresh-token' \
   -d '{ "refreshToken": "REFRESH_TOKEN" }'
 ```
 
-- Returns a new `AuthResponse` (new access and refresh tokens). Store both.
+- Returns a new `AuthResponse` (new access and refresh tokens). Store both, every time.
 - The refresh token only works here; it isn't a Bearer token.
 - A revoked or expired refresh token returns `401`: clear the session and send the user to sign in.
 - Refresh once per request burst. If several requests hit an expired token at once, share one refresh call.
+
+### Refresh tokens are single-use
+
+Each refresh replaces the refresh token. Treat the old one as spent:
+
+- **Retrying with the token you just used, within 30 seconds** (a lost response, two tabs refreshing at once) returns
+  the **same** pair as the first call, never a different one.
+- **Using a replaced token after that**, or an older one, looks like a stolen token. The whole session can be ended:
+  that call and every later refresh or access token of the session return `401`.
+
+So always store the newest pair before using it, and don't keep old refresh tokens around (for example in a second
+cookie or a device backup).
+
+### Sessions
+
+Every sign-in (password, OTP, social, passkey, guest) starts a session. Its ID is the claim
+`http://techupstudio.authentication.api.com/claims/sid` on the access and refresh tokens. It stays the same across
+refreshes and changes at each sign-in. Store it with your own session if your backend keeps one, so a
+[back-channel logout](backchannel-logout.md) can find it.
 
 ## Sign out
 
@@ -194,8 +213,10 @@ curl -X POST 'https://auth.techupstudio.com/api/Auth/sign-out' \
   -d '{ "refreshToken": "REFRESH_TOKEN", "allSessions": false }'
 ```
 
-- Revokes that refresh token; `"allSessions": true` revokes every refresh token the user has (sign out everywhere).
-- Access tokens already issued stay valid until they expire. Keep their lifetime short and delete your cookies.
+- Ends that token's session: its refresh token and its access tokens stop working (allow a few seconds).
+  `"allSessions": true` ends every session the user has (sign out everywhere).
+- Tokens you've cached or verified offline can't know about this. Keep access tokens short-lived, delete your
+  cookies, and set a [back-channel logout URL](backchannel-logout.md) if your backend keeps its own sessions.
 - Changing or resetting the password and deleting the account also end every session.
 
 ## Roles
@@ -204,19 +225,20 @@ Roles appear in the access token's role claim ([verify-tokens.md](verify-tokens.
 
 - At sign-up: `"roles": ["BASIC_USER"]` in the sign-up body.
 - With social sign-in: `roles` in the code exchange ([oauth.md](oauth.md)).
-- Later: `PATCH /api/User/update-roles`. It takes the API key **and** the project ID, names the user in the `userId`
-  header, and doesn't accept a user's token:
+- Later: `PATCH /api/User/update-roles`, with the API key and the Bearer token of a **project administrator** (a
+  user with the `_ADMINISTRATOR` role). Name the user to change in `userId`:
 
 ```bash
 curl -X PATCH 'https://auth.techupstudio.com/api/User/update-roles' \
   -H 'apiKey: YOUR_API_KEY' \
-  -H 'projectId: YOUR_PROJECT_ID' \
-  -H 'userId: USER_ID' \
+  -H 'Authorization: Bearer ADMIN_ACCESS_TOKEN' \
   -H 'Content-Type: application/json' \
-  -d '{ "rolesToAdd": ["ADMIN"], "rolesToRemove": [] }'
+  -d '{ "userId": "USER_ID", "rolesToAdd": ["ADMIN"], "rolesToRemove": [] }'
 ```
 
-- Returns the user and new tokens with the updated roles. Tokens issued earlier keep the old roles until they expire.
+- Anyone who isn't a project administrator gets `403`, and nobody can change their own roles (`403`).
+- Returns the user without tokens. The user gets the new roles at their next refresh; tokens issued earlier keep the
+  old roles until then.
 - A user from another project returns `404`.
 - Reserved roles (`_ADMINISTRATOR`, `_ANONYMOUS`, `_REFRESH_TOKEN`) can't be added or removed.
 - Roles are compared in uppercase. Use uppercase names (`ADMIN`, `BASIC_USER`) everywhere.
