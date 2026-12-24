@@ -80,6 +80,8 @@ Paged like other lists (`PageNumber`, `PageSize`, `SortBy`, `SortDir`, filters s
 | `PayOut` | You sent money (a Send succeeded) | − | Yes |
 | `Refund` | A payment was returned to the customer | − | Yes |
 | `DirectSettlement` | Paid straight to your own account (Paystack receives) | + | **No**, recorded only |
+| `TransferOut` | You moved money to another project | − | Yes |
+| `TransferIn` | Another project moved money to you | + | Yes |
 
 - Entries are written when a payment reaches its result. `Pending`/`Processing`/`Failed` payments have no entry.
 - A cancelled or refunded Send is credited back.
@@ -111,6 +113,7 @@ curl 'https://payments.techupstudio.com/api/Ledger/Analytics?startDate=2026-11-0
 | `totalSent` | Money sent (`PayOut`), as a positive number. |
 | `totalRefunded` | Money refunded, as a positive number. |
 | `totalDirectlySettled` | Paystack receives paid straight to your account. |
+| `totalTransferredIn` / `totalTransferredOut` | Money moved in from / out to other projects, as positive numbers. Left out of the other totals. |
 | `paymentsByStatus` | Count of payments per status name, e.g. `{ "Successful": 120, "Failed": 9 }`. |
 
 For "sent" and "refunded" figures, use `totalSent` and `totalRefunded` rather than `totalPaidOut`. Ignore

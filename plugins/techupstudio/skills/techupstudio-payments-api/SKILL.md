@@ -54,7 +54,9 @@ No `Authorization: Bearer` token is needed. Request and response JSON is camelCa
    Once enabled, every payment, prompt, mandate and payout is real money: test with your own wallet or card and
    amounts like `1.00`, and cancel test mandates/subscriptions.
 3. **Every initiate sends a `callback`** with at least `url` and `method: "POST"`. Put a secret in
-   `callback.headers` and the reference in the URL path. Callbacks aren't signed.
+   `callback.headers` and the reference in the URL path. Callbacks aren't signed. The URL must be `https` on a host
+   in the project's callback URLs (dashboard → *Authentication*), or the request gets `400`
+   ([details](status-and-callbacks.md#which-callback-urls-are-accepted)).
 4. **A callback or redirect is a signal, not proof.** Check your header, then `GET /api/Payment/status/{reference}`
    (or the mandate/subscription GET) and fulfil from that response. Never fulfil from `redirectUrl` query params or
    from the initiate response.
@@ -79,6 +81,7 @@ No `Authorization: Bearer` token is needed. Request and response JSON is camelCa
 | Take a card / bank / USSD payment via Paystack | `initiate` with `Paystack` | [receive-and-send.md](receive-and-send.md) |
 | Record cash and mark it paid | `initiate` with `TSPay` + `Cash`, then `PATCH /api/Payment/update/{reference}` | [receive-and-send.md](receive-and-send.md) |
 | Pay out / withdraw the balance | `initiate` with `type: Send` | [receive-and-send.md](receive-and-send.md) |
+| Move balance to another of your projects | `initiate` with `TSPay` + `Wallet` + `type: Send` | [receive-and-send.md](receive-and-send.md#transfers-to-another-project) |
 | Cancel a pending payment or refund a paid one | `PATCH /api/Payment/cancel/{reference}` | [receive-and-send.md](receive-and-send.md) |
 | Know when a payment finishes | `callback` + `GET /api/Payment/status/{reference}` | [status-and-callbacks.md](status-and-callbacks.md) |
 | List or read payments | `GET /api/Payment`, `GET /api/Payment/{reference}` | [status-and-callbacks.md](status-and-callbacks.md) |

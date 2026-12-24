@@ -27,15 +27,29 @@ A payout can also go from `Pending` straight to `Successful` or `Failed`.
 
 ## The callback object
 
-Required on every initiate, and on `cancel` (for the refund result).
+Required on every initiate, and on `cancel` (for the refund result). Mandates and subscriptions take one too.
 
 | Field | Notes |
 |---|---|
 | `url` | Your public HTTPS endpoint. Put the reference in the path: `https://shop.example.com.gh/api/payments/callback/order-1042`. |
-| `method` | Use `POST`. With `GET`/`DELETE` the body is sent as query parameters instead. |
-| `headers` | Sent with every callback. Put a secret here (`Authorization: Bearer …`) and check it. |
-| `data` | Optional string of your own context. Comes back in the body under `Data.Data`. |
-| `cookies` | Optional. Rarely needed. |
+| `method` | `POST` (recommended), `PUT`, `PATCH` or `GET`. With `GET` the body is sent as query parameters instead. |
+| `headers` | Sent with every callback. Put a secret here (`Authorization: Bearer …`) and check it. At most 20. |
+| `data` | Optional string of your own context, up to 16 KB. Comes back in the body under `Data.Data`. |
+| `cookies` | Ignored: never stored or sent. Use `headers`. |
+
+### Which callback URLs are accepted
+
+The request is refused with `400` unless the callback URL:
+
+- is `https`, with no user name or password in it;
+- has a host (and port) that is one of the project's **callback URLs** (dashboard → *Authentication* →
+  *Callback URLs*), e.g. `https://shop.example.com.gh`. Otherwise: "callback.url host '…' is not one of the
+  project's callback URLs. Add it to the project's callback URLs first.";
+- resolves to a public address (no `localhost`, private or internal addresses).
+
+So `http://localhost` can't receive callbacks. While developing, use an https tunnel and add its host to the
+callback URLs. Headers can't set `Host`, `Cookie`, `Content-Length`, `Forwarded`, `X-Forwarded-*`, `X-Real-IP` or
+`Proxy-*`.
 
 You're called when the payment reaches a final state (`Successful`, `Failed`, `Cancelled`, `Refunded`), and cash
 payments also on each status you set. Subscription charges don't call payment callbacks; see

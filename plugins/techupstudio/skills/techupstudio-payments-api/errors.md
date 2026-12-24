@@ -42,7 +42,10 @@ Every JSON response is an envelope:
 | `400` | Bank Send without `channel`, `accountNumber` or `accountName`. | Add them. |
 | `400` | "Insufficient funds" (Send). | Check `GET /api/Ledger/Balance`; in-flight sends are reserved. |
 | `400` | "The total funding amount exceeds the maximum send money limit for this transaction." | Lower the amount or raise *Max single send*. |
-| `400` | Funding sources don't add up, or a source project isn't related. | Fix `fundingSources` / *Related projects*. |
+| `400` | Funding sources don't add up, or "Funding source project … is not related to main project …". | Fix `fundingSources` / *Related projects*. |
+| `404` | "Payment config not found for funding source project …". | That project has no payment settings; set them up or drop it from `fundingSources`. |
+| `400` | "callback.url host '…' is not one of the project's callback URLs…", or a URL that isn't `https` or isn't public. | Add the host to the project's callback URLs (dashboard → *Authentication*). See [status-and-callbacks.md](status-and-callbacks.md#which-callback-urls-are-accepted). |
+| `400` | Project transfer refused (to yourself, receiver can't receive yet, different currency, `fundingSources`, > 2 decimals). | See [receive-and-send.md](receive-and-send.md#transfers-to-another-project). `404` "Receiving project not found." |
 | `400` | "The settlement's Hubtel account is not set up for payouts…" (Hubtel Send). | Add the settlement again, or contact support. |
 | `400` | DirectDebit: no `mandateReference`, mandate not `Approved`, provider mismatch, or `type` isn't Receive. | See [mandates.md](mandates.md#3-charge-it). |
 | `400` | "Mandate X is Expired. Reactivate it before charging again." | `reactivate`, wait for approval, retry the same reference. |
@@ -109,7 +112,7 @@ See [identity-verification.md](identity-verification.md).
 | Symptom | Likely cause |
 |---|---|
 | Every Send returns `403` | *Allowed domains* empty or doesn't contain your server's **public** IP. |
-| Callback never arrives | URL not public (localhost), not HTTPS, your handler returned non-2xx, or a firewall blocks it. Poll status as a fallback. |
+| Callback never arrives | Your handler returned non-2xx, or a firewall blocks it. (A URL that isn't https, public and in the project's callback URLs is refused up front with `400`.) Poll status as a fallback. |
 | Payment stuck in `Processing` | MoMo prompt not answered (up to ~30 min before `Failed`). Don't create a second charge. |
 | Payout stays `Pending` | It needs a manual approval or is taking longer. Don't send a replacement; wait for the callback. |
 | Refund stays `Refunding` | Still in progress. It ends `Refunded`, or back at `Successful` if it can't be completed. Don't call `cancel` again. |

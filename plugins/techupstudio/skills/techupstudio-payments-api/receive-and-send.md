@@ -12,7 +12,7 @@ Everything goes through one endpoint: `POST /api/Payment/initiate?userId=<end us
 | `reference` | Yes | Your ID for the payment, unique in your project. Use your order/payout ID. |
 | `amount` | Yes | GHS, more than 0. For a Receive it's what **you** get; fees are added on top for the customer. |
 | `settlementId` | Yes | See [settlements-and-banks.md](settlements-and-banks.md#which-settlement-id-to-use). |
-| `provider` | Yes | `Hubtel`, `Paystack`, or `TSPay` (cash only). |
+| `provider` | Yes | `Hubtel`, `Paystack`, or `TSPay` (cash, and [transfers to another project](#transfers-to-another-project)). |
 | `channel` | Yes | See the tables below. |
 | `type` | No | `Receive` (default) or `Send`. |
 | `callback` | Yes | `{ url, method, headers?, data?, cookies? }`. See [status-and-callbacks.md](status-and-callbacks.md#the-callback-object). |
@@ -233,6 +233,35 @@ source needs enough balance, and every source other than your own project must l
 ```
 
 (Excerpt: the other Send fields are as above.)
+
+### Transfers to another project
+
+Moves money from your project's balance to another project's balance, e.g. between two projects you run. There's no
+settlement, so `settlementId` is the **receiving project's id**. No fees.
+
+```json
+{
+  "reference": "move-2026-12-0001",
+  "amount": 50.00,
+  "settlementId": "RECEIVING_PROJECT_ID",
+  "provider": "TSPay",
+  "channel": "Wallet",
+  "type": "Send",
+  "description": "Top up the shop project",
+  "callback": { "url": "https://app.example.com.gh/api/payouts/callback/move-2026-12-0001", "method": "POST", "headers": { "Authorization": "Bearer YOUR_WEBHOOK_SECRET" } }
+}
+```
+
+- It completes in the request: the response is already `Successful`, and your callback is called once.
+- **It's final.** It can't be cancelled or refunded, by you or by support. Money sent to the wrong project only comes
+  back if that project sends it back, so have your user confirm the receiving project ID.
+- `payeeDetails` is optional; if you send `payeeDetails.id`, it must equal `settlementId`.
+- The receiving project sees a `Successful` Receive with reference `transfer-<your payment id>`, provider `TSPay`,
+  channel `Wallet` and `counterpartyProjectId` = your project. It gets no callback.
+- Like any Send: *Allowed domains* applies (`403`), as do *Max single send* and your balance (`400`).
+- `400` also for: sending to your own project, a receiving project that can't receive payments yet, projects with
+  different currencies, `fundingSources`, or more than 2 decimal places. Unknown receiving project: `404`.
+- In the ledger: `TransferOut` for you, `TransferIn` for them ([ledger-and-balance.md](ledger-and-balance.md)).
 
 ## Duplicates and attempts
 
