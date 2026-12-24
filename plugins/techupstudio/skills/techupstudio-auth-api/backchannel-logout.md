@@ -10,7 +10,7 @@ for that standard work too.
 
 1. Add an endpoint to your backend that accepts the request below (e.g. `POST /auth/backchannel-logout`).
 2. Ask the user to enter it on the dashboard: project → **Authentication** → *Security & Lifespans* →
-   **Back-channel logout URL**. If the field isn't there, the feature isn't available for the project yet.
+   **Back-channel logout URL**.
 
 The URL must be a full `https://` URL (at most 2048 characters, no `#fragment`, no user name or password) on a
 public host: a real domain name or a public IP, not `localhost`, a bare name or a private address. It's checked on
