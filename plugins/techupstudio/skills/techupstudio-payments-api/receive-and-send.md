@@ -261,3 +261,7 @@ From the next Payments release, Hubtel refunds go through Hubtel's official refu
 `Refunded` and the callback don't change. Hubtel refuses to refund a payment under GHS 1, or one it says isn't
 eligible: `cancel` then returns `500` with Hubtel's reason in `message`, and the payment stays `Successful`. Don't
 retry that refund; return the money with a Send if you must.
+
+Hubtel payments can only be refunded through the API **within 45 days** of the payment. After that `cancel` returns
+`500` (Hubtel no longer finds the order) and the payment stays `Successful`. For an older payment, email
+support@techupstudio.com with the payment reference: we arrange the refund with Hubtel. Don't contact Hubtel yourself.

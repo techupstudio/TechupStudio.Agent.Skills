@@ -59,7 +59,7 @@ Every JSON response is an envelope:
 | `GET /api/Payment/status/{reference}` | `404` | No payment with that reference (in your project or related projects). |
 | `PATCH /api/Payment/cancel/{reference}` | `400` | Already final, or a Paystack DirectDebit charge (not refundable). |
 | | `102` | Refund in progress. |
-| | `500` | Hubtel refused the refund (under GHS 1, or not eligible; reason in `message`). The payment stays `Successful`. |
+| | `500` | Hubtel refused the refund (under GHS 1, older than 45 days, or not eligible; reason in `message`). The payment stays `Successful`. For a payment older than 45 days, email support@techupstudio.com with the reference. |
 | `PATCH /api/Payment/update/{reference}` | `400` | Not a cash payment, or an invalid transition (finished payments can't change). |
 
 ### Settlements
