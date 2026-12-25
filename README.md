@@ -15,11 +15,14 @@ topic. They point at the live docs and OpenAPI specs for exact fields, so they s
 ## Claude Code
 
 ```bash
-claude plugin marketplace add <this repo's git URL>
+claude plugin marketplace add techupstudio/TechupStudio.Agent.Skills
 claude plugin install techupstudio@techupstudio
 ```
 
 Or from a local checkout: `claude plugin marketplace add ./TechupStudio.Agent.Skills`.
+
+The source is Azure DevOps (`frontend/TechupStudio.Agent.Skills`); `github.com/techupstudio/TechupStudio.Agent.Skills`
+is a public mirror of it. Commit to Azure, not GitHub.
 
 ## Other agents
 
