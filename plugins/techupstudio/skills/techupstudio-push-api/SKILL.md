@@ -1,6 +1,6 @@
 ---
 name: techupstudio-push-api
-description: Integrate Techup Studio's Push API into an app's backend to send SMS, email and mobile push notifications (FCM device tokens or topics) with one HTTP call to https://cms.techupstudio.com/api/push. Covers auth headers, the send request, templates and placeholders, SMS credits and segments, approved SMS sender IDs, rate and daily limits, the SMS message log, cancelling a send, delivery callbacks, subscribing device tokens to mobile topics, and error handling (402 out of credits, 429 limits). Use when the user mentions Techup Studio push, Push API, sending SMS, email or notifications through Techup Studio, sender ID, SMS credits, pusherId, or callbackUrl delivery reports, FCM topics or topic subscriptions.
+description: Integrate Techup Studio's Push API into an app's backend to send SMS, email and mobile push notifications (FCM device tokens or topics) with one HTTP call to https://cms.techupstudio.com/api/push. Covers auth headers, the send request, templates and placeholders, SMS credits and segments, approved SMS sender IDs, rate and daily limits, the SMS message log, cancelling a send, delivery callbacks, subscribing device tokens to mobile topics, incoming-call pushes (iPhone VoIP through PushKit, Android data-only), and error handling (402 out of credits, 429 limits). Use when the user mentions Techup Studio push, Push API, sending SMS, email or notifications through Techup Studio, sender ID, SMS credits, pusherId, or callbackUrl delivery reports, FCM topics or topic subscriptions, VoIP pushes, PushKit, CallKit, ringing a phone for a call, or data-only pushes.
 ---
 
 # Techup Studio Push API
@@ -53,12 +53,17 @@ curl 'https://cms.techupstudio.com/api/push/account?projectId=YOUR_PROJECT_ID' \
 12. **Manage topic subscriptions through the API on Techup Studio's sender.** Topics there are per project
     (`news` becomes `p<projectId>_news` in Firebase); on-device `subscribeToTopic` would use the plain name and never
     get this project's sends. See [topics.md](topics.md).
+13. **Ringing a phone for a call is its own send.** iPhone: `config.mobile.voip: true` to the device's PushKit VoIP
+    token (not its FCM token, not a topic), and the project's sender settings need an Apple push key. Android:
+    `config.mobile.data_only: true` with `android.priority: "high"`. `config` applies to the whole request, so send
+    iPhones and Android devices separately. See [send.md](send.md#incoming-calls).
 
 ## Which endpoint
 
 | You want to | Call | Reference |
 |---|---|---|
 | Send email, SMS or push | `POST /api/push/send` | [send.md](send.md) |
+| Ring a phone for an incoming call | `POST /api/push/send` with `config.mobile.voip` or `data_only` | [send.md](send.md#incoming-calls) |
 | Put device tokens on a topic or take them off | `POST /api/push/mobile/topics/subscriptions` | [topics.md](topics.md) |
 | Stop a send still in progress | `POST /api/push/cancel/{pusherId}` | [status-and-log.md](status-and-log.md) |
 | Get delivery results as they happen | `callbackUrl` on the send | [status-and-log.md](status-and-log.md#delivery-callbacks) |
@@ -109,6 +114,6 @@ Response (`202`):
 - Guide: https://platform.techupstudio.com/docs/guides/push
 - API reference: https://platform.techupstudio.com/docs/api/push
 - Templates: https://platform.techupstudio.com/docs/guides/templates
-- Sender settings (own SMTP, SMS account, Firebase): https://platform.techupstudio.com/docs/guides/sender-config
+- Sender settings (own SMTP, SMS account, Firebase, Apple push key): https://platform.techupstudio.com/docs/guides/sender-config
 - Callback URLs: https://platform.techupstudio.com/docs/guides/auth-config
 - OpenAPI (live contract; use only `/api/push/*`): https://cms.techupstudio.com/swagger/v1/swagger.json

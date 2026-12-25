@@ -20,7 +20,7 @@ Returns `202` once the message is queued. Delivery happens afterwards. See [erro
 | `callbackUrl` | no | Delivery results are POSTed here. Must match one of the project's callback URLs (scheme, host and port). See [status-and-log.md](status-and-log.md#delivery-callbacks). |
 | `config.email` | no | `cc`, `bcc` (string arrays, at most 10 together, counted as recipients), `isBodyHtml` (default `false`). |
 | `config.sms` | no | `senderId`: one of the project's approved sender IDs (max 11 characters). See [limits-credits-sender-ids.md](limits-credits-sender-ids.md#sender-ids). |
-| `config.mobile` | no | FCM options: `data` (string map), `android`, `apns`. See [Mobile push](#mobile-push). |
+| `config.mobile` | no | FCM options: `data` (string map), `android`, `apns`. See [Mobile push](#mobile-push). For calls, `voip` or `data_only`: see [Incoming calls](#incoming-calls). |
 
 You can't pick the sender (SMTP account, SMS account, Firebase project). It's always the project's sender settings,
 or Techup Studio's default sender when the project hasn't set its own.
@@ -31,7 +31,7 @@ or Techup Studio's default sender when the project hasn't set its own.
 |---|---|
 | `Email` | An email address. |
 | `Sms` | A phone number in international format, e.g. `+233550000001`. |
-| `Mobile` | An FCM device registration token, or `/topics/<name>` for a topic (see [topics.md](topics.md) for subscribing tokens and naming). |
+| `Mobile` | An FCM device registration token, or `/topics/<name>` for a topic (see [topics.md](topics.md) for subscribing tokens and naming). With `config.mobile.voip: true`, the iPhone's PushKit VoIP token instead. |
 
 One request can mix channels. The same message is sent to each recipient using that channel's text.
 
@@ -130,6 +130,57 @@ curl -X POST 'https://cms.techupstudio.com/api/push/send?projectId=YOUR_PROJECT_
   `collapse_key`, `notification.channel_id`, `notification.sound`, `notification.image`, …) and `apns` (`headers`,
   `payload.aps`, …). The title and body always come from `message`.
 - Mobile pushes are not in the SMS message log. Use `callbackUrl` to learn whether each one was accepted by FCM.
+
+## Incoming calls
+
+For apps with voice or video calls. A call has to wake the app so it can show its own ringing screen, which an
+ordinary notification can't do. `config` applies to every recipient in the request, so send iPhones and Android
+devices in separate requests.
+
+### iPhone: VoIP push
+
+```bash
+curl -X POST 'https://cms.techupstudio.com/api/push/send?projectId=YOUR_PROJECT_ID' \
+  -H 'apiKey: YOUR_API_KEY' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "pusherId": "call-cal_81-ring",
+    "callbackUrl": "https://acme.com/hooks/push?send=call-cal_81-ring",
+    "recipients": [ { "channel": "Mobile", "to": "pushkit-voip-token-from-the-iphone" } ],
+    "message": {
+      "titleTemplate": { "template": "Ama", "lookup": false },
+      "bodyTemplate": { "template": "Voice call", "lookup": false }
+    },
+    "config": { "mobile": { "voip": true, "data": { "kind": "call_ring", "callId": "cal_81", "caller": "Ama" } } }
+  }'
+```
+
+- `to` is the **PushKit VoIP token** the app gets from `PKPushRegistry` (hex). It isn't the FCM token, and topics
+  don't work for VoIP pushes. Store it on your backend next to the user's FCM token.
+- The project's sender settings need an **Apple push key** (dashboard **Sender Config** tab → Incoming calls on
+  iPhone: key ID, team ID, bundle ID and the `.p8` file; "Development builds" only for apps run from Xcode). Without
+  one, VoIP pushes fail (callback `Failed`). Techup Studio's default sender has no Apple key, so a project that rings
+  iPhones needs its own sender settings.
+- The app's PushKit handler receives your `data` as top-level keys, plus `title` and `body` from `message` (unless
+  `data` sets them) and an empty `aps`. iOS requires the app to report a new call to CallKit for every VoIP push it
+  gets, or iOS stops delivering them to the app.
+- `android`, `apns` and `data_only` are ignored on a VoIP push. `data` values are strings.
+- A ring is delivered right away or not at all: if the phone is offline it won't ring later. Send a normal push
+  (missed call) afterwards if you need one.
+- The callback's `Successful` means Apple accepted the push.
+
+### Android: data-only push
+
+```json
+"config": { "mobile": { "data_only": true, "data": { "kind": "call_ring", "callId": "cal_81", "caller": "Ama" },
+                        "android": { "priority": "high", "ttl": "30s" } } }
+```
+
+- Goes through Firebase to the FCM token like any mobile push, but with no notification for the phone to show: the
+  app's messaging service gets `data` (not `title`/`body`) and shows its own incoming-call screen.
+- Set `android.priority: "high"`, or Android may hold it back until the phone wakes up. A short `ttl` stops a stale
+  ring arriving after the call is over.
+- On an iPhone FCM token a data-only push doesn't ring; use the VoIP push above.
 
 ## Response
 

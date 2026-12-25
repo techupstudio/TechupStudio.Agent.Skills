@@ -58,5 +58,7 @@ async function sendWithRetry(body, attempts = 4) {
 | SMS shows "at" instead of `@`, or quotes are missing | SMS text is cleaned before sending ([limits-credits-sender-ids.md](limits-credits-sender-ids.md#segments)). |
 | SMS log row `Failed` | The SMS network refused it; `error` has the reason (often an invalid number). Credits were refunded. |
 | Mobile push never arrives and no callback | The project has no Firebase service account in its sender settings, or the token is from a different Firebase project. |
+| iPhone doesn't ring for a VoIP push (callback `Failed`) | No Apple push key in the project's sender settings, the token is the FCM token rather than the PushKit VoIP token, the key's bundle ID isn't the app's, or "Development builds" doesn't match the build (on only for apps run from Xcode). |
+| iPhone app stops getting VoIP pushes | The app didn't report a call to CallKit for each VoIP push it received; iOS stops delivering them. Fix the app. |
 | Email lands in spam | The sender domain needs SPF/DKIM; see https://platform.techupstudio.com/docs/guides/sender-config. |
 | No callback received | `callbackUrl` wasn't set, your endpoint was down (callbacks aren't retried), or it's a mobile push with no Firebase setup. |

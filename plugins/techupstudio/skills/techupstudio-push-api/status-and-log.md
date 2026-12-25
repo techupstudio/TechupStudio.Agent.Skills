@@ -23,7 +23,7 @@ Set `callbackUrl` on the send. For each recipient, a JSON `POST` is made to that
 ```
 
 - `status` is `Successful` or `Failed`. For SMS, `Successful` means the SMS provider accepted it; for mobile, that
-  FCM accepted it.
+  FCM accepted it (Apple, for a VoIP push).
 - The URL must match one of the project's callback URLs on scheme, host and port (set them in the dashboard; see
   https://platform.techupstudio.com/docs/guides/auth-config). The path and query are yours, so you can add your own
   values. Otherwise the send returns `400`.
