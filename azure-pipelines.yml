@@ -6,6 +6,10 @@ trigger:
     include: [main, dev]
 pr: none
 
+# Named here: without it, runs started by a push use the definition's default pool (Hosted Ubuntu 1604, retired), and fail.
+pool:
+  vmImage: ubuntu-latest
+
 steps:
   - checkout: self
     fetchDepth: 0
