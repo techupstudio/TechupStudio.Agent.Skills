@@ -1,0 +1,27 @@
+# Mirrors main and dev to the public GitHub repo github.com/techupstudio/TechupStudio.Agent.Skills on every push.
+# Azure DevOps is the source: commit here, never on GitHub (a commit made there makes the next push fail, by design).
+# Secret variable GITHUB_DEPLOY_KEY (on the pipeline): the base64 of the private half of the repo's write deploy key.
+trigger:
+  branches:
+    include: [main, dev]
+pr: none
+
+steps:
+  - checkout: self
+    fetchDepth: 0
+    persistCredentials: false
+
+  - bash: |
+      set -euo pipefail
+      branch="${BUILD_SOURCEBRANCH#refs/heads/}"
+      key="$(Agent.TempDirectory)/github_deploy_key"
+      umask 077
+      printf '%s' "$GITHUB_DEPLOY_KEY" | base64 -d > "$key"
+      echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$(Agent.TempDirectory)/known_hosts"
+      export GIT_SSH_COMMAND="ssh -i $key -o IdentitiesOnly=yes -o UserKnownHostsFile=$(Agent.TempDirectory)/known_hosts -o StrictHostKeyChecking=yes"
+      # No --force: GitHub only fast-forwards, so it can never lose history.
+      git push git@github.com:techupstudio/TechupStudio.Agent.Skills.git "$(Build.SourceVersion):refs/heads/$branch"
+      rm -f "$key"
+    displayName: Push $(Build.SourceBranchName) to GitHub
+    env:
+      GITHUB_DEPLOY_KEY: $(GITHUB_DEPLOY_KEY)
