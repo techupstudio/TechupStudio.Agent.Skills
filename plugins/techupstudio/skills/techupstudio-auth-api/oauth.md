@@ -2,7 +2,8 @@
 
 Public guide: `https://platform.techupstudio.com/docs/guides/oauth`.
 
-Providers: `Google`, `Apple`, `Microsoft`, `Facebook`, `GitHub`.
+Providers: `Google`, `Apple`, `Microsoft`, `Facebook`, `GitHub`, `X` (also accepted as `Twitter`). Provider names
+are case-insensitive.
 
 ## One-time setup (dashboard and provider console)
 
@@ -12,6 +13,19 @@ Providers: `Google`, `Apple`, `Microsoft`, `Facebook`, `GitHub`.
 3. In the dashboard, **Authentication → OAuth providers**: add the provider's client ID and secret and enable it.
 4. In **Callback URLs** (same tab), add your app's return URL, e.g. `https://YOUR_DOMAIN/auth/callback` and
    `http://localhost:3000/auth/callback`. It must match the `CallbackUrl` you send **exactly**.
+
+### X (Twitter)
+
+- `Provider=X` and `Provider=Twitter` are the same provider and reach the same account; linked logins show as
+  `Twitter`. The dashboard provider can be named either.
+- In the X developer portal, set up *User authentication* for the app as a **Web App (confidential client)** with
+  the callback URL above. Put the app's **OAuth 2.0 Client ID and Client Secret** in the dashboard, not its API key
+  and secret.
+- X uses PKCE; the Auth API handles it, so your app does nothing extra.
+- Default scopes are `users.read tweet.read users.email`. X returns the email only if the X app has *Request email
+  from users* on (X asks for privacy policy and terms URLs). Otherwise pass `Scopes=users.read%20tweet.read`
+  (space-separated for X); those users then have no email, so ask for one (and verify it) if your app needs it.
+- The user is identified by X's numeric user id, so a changed @handle still signs in to the same account.
 
 ## 1. Send the user to sign-in
 

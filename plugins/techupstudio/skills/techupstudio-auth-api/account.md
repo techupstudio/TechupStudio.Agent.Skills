@@ -116,8 +116,11 @@ a code; when it happens, offer change-password instead.
   `propertyName` / `propertyValue` as a normal user fails ("You're not an admin").
 - **Rule on:** verify a `delete_account` code first, then call with `propertyName` / `propertyValue` naming the
   verified requester (e.g. `propertyName=Email&propertyValue=ama%40example.com`).
-- **Administrators** can delete any user in the project with `propertyName` (`Id`, `Email`, `PhoneNumber`) and
-  `propertyValue`, and skip the code.
+- **Administrators** (a project administrator's Bearer token) can delete any user in the project with
+  `propertyName` (`Id`, `Email`, `PhoneNumber`) and `propertyValue`, and skip the code whether the rule is on or
+  off. A limited API key needs the `auth:users:delete` permission for this (`403` "This API key lacks the
+  permission …" otherwise). An administrator naming no one deletes their own account. Users are always deleted
+  from the API key's project.
 
 ```bash
 curl -X DELETE 'https://auth.techupstudio.com/api/User/delete-user' \
